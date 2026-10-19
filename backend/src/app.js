@@ -1,6 +1,7 @@
 ﻿import express from 'express';
 import helmet from 'helmet';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
+import { checkConnection } from './db/pool.js';
 
 export function createApp() {
   const app = express();
@@ -8,8 +9,18 @@ export function createApp() {
   app.use(helmet());
   app.use(express.json({ limit: '100kb' }));
 
-  app.get('/api/v1/health', (req, res) => {
-    res.json({ status: 'ok', time: new Date().toISOString() });
+  app.get('/api/v1/health', async (req, res) => {
+    let database = 'ok';
+    try {
+      await checkConnection();
+    } catch {
+      database = 'unavailable';
+    }
+    res.status(database === 'ok' ? 200 : 503).json({
+      status: database === 'ok' ? 'ok' : 'degraded',
+      database,
+      time: new Date().toISOString(),
+    });
   });
 
   app.use(notFound);
