@@ -1,6 +1,8 @@
 ﻿import express from 'express';
 import helmet from 'helmet';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
+import { checkOrigin, loadSession } from './middleware/auth.js';
+import { authRouter } from './modules/auth/auth.routes.js';
 import { checkConnection } from './db/pool.js';
 
 export function createApp() {
@@ -8,6 +10,8 @@ export function createApp() {
   app.disable('x-powered-by');
   app.use(helmet());
   app.use(express.json({ limit: '100kb' }));
+  app.use(checkOrigin);
+  app.use(loadSession);
 
   app.get('/api/v1/health', async (req, res) => {
     let database = 'ok';
@@ -22,6 +26,8 @@ export function createApp() {
       time: new Date().toISOString(),
     });
   });
+
+  app.use('/api/v1/auth', authRouter());
 
   app.use(notFound);
   app.use(errorHandler);
