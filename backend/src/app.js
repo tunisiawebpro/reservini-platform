@@ -5,6 +5,8 @@ import { checkOrigin, loadSession } from './middleware/auth.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { membersRouter } from './modules/members/members.routes.js';
 import { menuRouter } from './modules/menu/menu.routes.js';
+import { optionsRouter } from './modules/menu/options.routes.js';
+import { publicRouter } from './modules/public/public.routes.js';
 import { checkConnection } from './db/pool.js';
 
 export function createApp() {
@@ -30,8 +32,10 @@ export function createApp() {
   });
 
   app.use('/api/v1/auth', authRouter());
+  app.use('/api/v1/public', publicRouter());
   app.use('/api/v1', membersRouter());
   app.use('/api/v1', menuRouter());
+  app.use('/api/v1', optionsRouter());
 
   app.use(notFound);
   app.use(errorHandler);
