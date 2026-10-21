@@ -7,9 +7,10 @@ import { membersRouter } from './modules/members/members.routes.js';
 import { menuRouter } from './modules/menu/menu.routes.js';
 import { optionsRouter } from './modules/menu/options.routes.js';
 import { publicRouter } from './modules/public/public.routes.js';
+import { publicOrdersRouter } from './modules/orders/orders.public.routes.js';
 import { checkConnection } from './db/pool.js';
 
-export function createApp() {
+export function createApp(options = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(helmet());
@@ -33,6 +34,7 @@ export function createApp() {
 
   app.use('/api/v1/auth', authRouter());
   app.use('/api/v1/public', publicRouter());
+  app.use('/api/v1/public', publicOrdersRouter({ orderRateLimit: options.orderRateLimit }));
   app.use('/api/v1', membersRouter());
   app.use('/api/v1', menuRouter());
   app.use('/api/v1', optionsRouter());

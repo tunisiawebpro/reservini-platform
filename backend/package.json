@@ -7,11 +7,13 @@
     "test": "tests"
   },
   "scripts": {
-    "test": "node --test tests/health.test.js tests/schema.test.js tests/password.test.js tests/sessions.test.js tests/auth.test.js tests/tenant.test.js tests/menu-schema.test.js tests/menu-api.test.js tests/options-public.test.js tests/orders-schema.test.js",
+    "test": "node --env-file=.env.test --test tests/health.test.js tests/schema.test.js tests/password.test.js tests/sessions.test.js tests/auth.test.js tests/tenant.test.js tests/menu-schema.test.js tests/menu-api.test.js tests/options-public.test.js tests/orders-schema.test.js tests/pricing.test.js tests/orders-api.test.js",
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "migrate": "node src/db/migrate.js",
-    "seed": "node src/db/seed.js"
+    "seed": "node src/db/seed.js",
+    "migrate:test": "node --env-file=.env.test src/db/migrate.js",
+    "pretest": "npm run migrate:test"
   },
   "keywords": [],
   "author": "",
