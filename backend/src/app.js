@@ -1,6 +1,8 @@
 ﻿import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { env } from './config/env.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import { checkOrigin, loadSession } from './middleware/auth.js';
@@ -21,10 +23,12 @@ export function createApp(options = {}) {
   app.use(helmet());
   app.use(express.json({ limit: '100kb' }));
   app.use(requestLogger);
-  // The API and the frontend are served from the same origin in production and
-  // from APP_ORIGIN in development. Credentials are allowed because the
-  // session lives in an HttpOnly cookie. A foreign origin gets no CORS
-  // headers at all, so the browser blocks the response.
+
+  // Serve the frontend from the same origin as the API so that HttpOnly
+  // session cookies work without CORS. The frontend lives in frontend/public.
+  const frontendDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'frontend', 'public');
+  app.use(express.static(frontendDir));
+
   app.use(
     cors({
       origin(origin, callback) {

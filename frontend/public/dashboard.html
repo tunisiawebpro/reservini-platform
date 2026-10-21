@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Restaurant Platform — Dashboard</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header>
+    <a href="/" class="brand">Restaurant Platform</a>
+    <nav>
+      <a href="#" id="logoutBtn" style="color:#9ca3af;">Sign out</a>
+    </nav>
+  </header>
+  <main>
+    <h1 class="page-title">Choose a restaurant</h1>
+    <div id="restaurants"></div>
+    <p id="error" style="color:#dc2626; font-size:0.9rem; margin-top:1rem; display:none;"></p>
+  </main>
+  <div id="toast"></div>
+  <script type="module">
+    import { api } from '/js/core/api.js';
+    import { myRestaurants, logout } from '/js/core/auth.js';
+    import { showToast } from '/js/core/ui.js';
+
+    document.getElementById('logoutBtn').addEventListener('click', async (e) => {
+      e.preventDefault();
+      await logout();
+      window.location.href = '/index.html';
+    });
+
+    const container = document.getElementById('restaurants');
+    const error = document.getElementById('error');
+
+    try {
+      const data = await myRestaurants();
+      const restaurants = data.restaurants || [];
+      if (!restaurants.length) {
+        container.innerHTML = '<div class="empty-state">No restaurants found. Ask an owner to invite you.</div>';
+      } else {
+        container.innerHTML = restaurants.map((r) => `
+          <div class="restaurant-card">
+            <div class="restaurant-info">
+              <h3>${r.name}</h3>
+              <p>Slug: ${r.slug} &nbsp;•&nbsp; Role: ${r.role}</p>
+            </div>
+            <a href="/orders.html?slug=${encodeURIComponent(r.slug)}" class="btn btn-primary">Open orders</a>
+          </div>
+        `).join('');
+      }
+    } catch (err) {
+      error.textContent = err.message || 'Failed to load restaurants.';
+      error.style.display = 'block';
+      showToast(err.message || 'Failed to load restaurants', 'error');
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Restaurant Platform — Sign in</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header>
+    <a href="/" class="brand">Restaurant Platform</a>
+    <nav></nav>
+  </header>
+  <main>
+    <div class="form-card">
+      <h1 class="page-title">Sign in</h1>
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" required placeholder="owner-a@demo.local">
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" required placeholder="••••••••">
+        </div>
+        <button type="submit" class="btn btn-primary" id="loginBtn">Sign in</button>
+      </form>
+      <p id="error" style="color:#dc2626; font-size:0.9rem; margin-top:1rem; display:none;"></p>
+    </div>
+  </main>
+  <div id="toast"></div>
+  <script type="module">
+    import { api } from '/js/core/api.js';
+    import { showToast } from '/js/core/ui.js';
+
+    const form = document.getElementById('loginForm');
+    const error = document.getElementById('error');
+    const btn = document.getElementById('loginBtn');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      error.style.display = 'none';
+      setLoading(btn, true);
+      try {
+        await api.post('/auth/login', {
+          email: document.getElementById('email').value,
+          password: document.getElementById('password').value,
+        });
+        window.location.href = '/dashboard.html';
+      } catch (err) {
+        error.textContent = err.message || 'Login failed. Please try again.';
+        error.style.display = 'block';
+        showToast(err.message || 'Login failed', 'error');
+      } finally {
+        setLoading(btn, false);
+      }
+    });
+
+    function setLoading(el, loading) {
+      if (!el) return;
+      if (loading) {
+        el.disabled = true;
+        el.textContent = 'Signing in…';
+      } else {
+        el.disabled = false;
+        el.textContent = 'Sign in';
+      }
+    }
+  </script>
+</body>
+</html>

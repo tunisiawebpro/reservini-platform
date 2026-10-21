@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Restaurant Platform — Team</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header>
+    <a href="/dashboard.html" class="brand">Restaurant Platform</a>
+    <nav>
+      <a href="#" id="logoutBtn" style="color:#9ca3af;">Sign out</a>
+    </nav>
+  </header>
+  <main>
+    <a href="/dashboard.html" class="btn btn-secondary btn-small" style="margin-bottom:1rem;">← Back</a>
+
+    <h1 class="page-title">Team</h1>
+
+    <div class="card">
+      <div class="card-title">Team roster</div>
+      <div id="rosterContainer"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Invite a team member</div>
+      <form id="inviteForm" style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:end; max-width:600px;">
+        <input type="email" id="inviteEmail" placeholder="Email" required style="padding:0.5rem; border:1px solid #d1d5db; border-radius:0.375rem; flex:1; min-width:200px;">
+        <select id="inviteRole" style="padding:0.5rem; border:1px solid #d1d5db; border-radius:0.375rem;">
+          <option value="staff">Staff</option>
+          <option value="manager">Manager</option>
+          <option value="kitchen">Kitchen</option>
+        </select>
+        <button type="submit" class="btn btn-primary">Invite</button>
+      </form>
+      <div id="inviteResult" style="margin-top:0.5rem; font-size:0.9rem;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Pending invitations</div>
+      <div id="invitationsContainer"></div>
+    </div>
+
+    <p id="error" style="color:#dc2626; font-size:0.9rem; margin-top:1rem; display:none;"></p>
+  </main>
+  <div id="toast"></div>
+  <script type="module" src="/js/staff/team.js"></script>
+</body>
+</html>

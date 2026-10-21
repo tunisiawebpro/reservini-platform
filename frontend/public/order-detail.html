@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Restaurant Platform — Order Detail</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header>
+    <a href="/dashboard.html" class="brand">Restaurant Platform</a>
+    <nav>
+      <a href="#" id="logoutBtn" style="color:#9ca3af;">Sign out</a>
+    </nav>
+  </header>
+  <main>
+    <a href="javascript:history.back()" class="btn btn-secondary btn-small" style="margin-bottom:1rem;">← Back</a>
+
+    <div id="orderContainer"></div>
+
+    <div id="error" style="color:#dc2626; font-size:0.9rem; margin-top:1rem; display:none;"></div>
+  </main>
+  <div id="toast"></div>
+  <script type="module" src="/js/staff/order-detail.js"></script>
+</body>
+</html>
