@@ -1,4 +1,4 @@
-﻿import crypto from 'node:crypto';
+import crypto from 'node:crypto';
 import { pool } from '../../db/pool.js';
 import { AppError } from '../../utils/AppError.js';
 import { fail, isUuid } from '../../utils/validate.js';
@@ -21,10 +21,12 @@ function text(value, field, max, required) {
 }
 
 export function parseOrderInput(body) {
-  if (!body || typeof body !== 'object' || Array.isArray(body)) fail('Request body must be a JSON object');
+  if (!body || typeof body !== 'object' || Array.isArray(body))
+    fail('Request body must be a JSON object');
 
   const orderType = body.orderType;
-  if (orderType !== 'dine_in' && orderType !== 'takeaway') fail('orderType must be dine_in or takeaway');
+  if (orderType !== 'dine_in' && orderType !== 'takeaway')
+    fail('orderType must be dine_in or takeaway');
 
   let tableToken = null;
   if (orderType === 'dine_in') {
@@ -36,14 +38,16 @@ export function parseOrderInput(body) {
 
   const customerName = text(body.customerName, 'customerName', 80, orderType === 'takeaway');
   const customerPhone = text(body.customerPhone, 'customerPhone', 30, false);
-  if (customerPhone && !/^[0-9+()\-\s.]{6,30}$/.test(customerPhone)) fail('customerPhone is not valid');
+  if (customerPhone && !/^[0-9+()\-\s.]{6,30}$/.test(customerPhone))
+    fail('customerPhone is not valid');
   const notes = text(body.notes, 'notes', 500, false);
 
   if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 50) {
     fail('items must contain between 1 and 50 entries');
   }
   const items = body.items.map((raw, i) => {
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) fail(`items[${i}] must be an object`);
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw))
+      fail(`items[${i}] must be an object`);
     if (!isUuid(raw.productId)) fail(`items[${i}].productId is invalid`);
     if (!Number.isInteger(raw.quantity) || raw.quantity < 1 || raw.quantity > 99) {
       fail(`items[${i}].quantity must be an integer between 1 and 99`);
@@ -53,7 +57,8 @@ export function parseOrderInput(body) {
       fail(`items[${i}].optionIds must be an array of up to 20 valid ids`);
     }
     const normalized = optionIds.map((id) => id.toLowerCase());
-    if (new Set(normalized).size !== normalized.length) fail(`items[${i}].optionIds must not contain duplicates`);
+    if (new Set(normalized).size !== normalized.length)
+      fail(`items[${i}].optionIds must not contain duplicates`);
     return {
       productId: raw.productId.toLowerCase(),
       quantity: raw.quantity,
@@ -66,30 +71,36 @@ export function parseOrderInput(body) {
 }
 
 export async function getOrderView(db, orderId) {
-  const o = (await db.query(
-    `select o.id, o.order_number, o.public_token, o.order_type, o.table_label, o.status,
+  const o = (
+    await db.query(
+      `select o.id, o.order_number, o.public_token, o.order_type, o.table_label, o.status,
             o.payment_status, o.currency, o.subtotal::text as subtotal,
             o.service_charge::text as service_charge, o.tax_total::text as tax_total,
             o.total::text as total, o.created_at, r.slug, r.name as restaurant_name
        from orders o join restaurants r on r.id = o.restaurant_id
       where o.id = $1`,
-    [orderId]
-  )).rows[0];
+      [orderId]
+    )
+  ).rows[0];
   if (!o) return null;
 
-  const items = (await db.query(
-    `select id, product_name, unit_price::text as unit_price,
+  const items = (
+    await db.query(
+      `select id, product_name, unit_price::text as unit_price,
             options_unit_total::text as options_unit_total, quantity,
             line_total::text as line_total, notes
        from order_items where order_id = $1 order by position`,
-    [orderId]
-  )).rows;
-  const opts = (await db.query(
-    `select order_item_id, group_name, option_name, price_delta::text as price_delta
+      [orderId]
+    )
+  ).rows;
+  const opts = (
+    await db.query(
+      `select order_item_id, group_name, option_name, price_delta::text as price_delta
        from order_item_options where order_item_id = any($1::uuid[])
       order by group_name, option_name`,
-    [items.map((i) => i.id)]
-  )).rows;
+      [items.map((i) => i.id)]
+    )
+  ).rows;
 
   return {
     orderNumber: o.order_number,
@@ -140,14 +151,19 @@ export async function createOrder(slug, idemKey, input) {
     const rid = restaurant.id;
 
     // Serialises concurrent requests that carry the same idempotency key.
-    await client.query('select pg_advisory_xact_lock(hashtextextended($1::text, 0))', [`${rid}:${idemKey}`]);
+    await client.query('select pg_advisory_xact_lock(hashtextextended($1::text, 0))', [
+      `${rid}:${idemKey}`,
+    ]);
     const existing = await client.query(
       'select request_hash, order_id from idempotency_keys where restaurant_id = $1 and key = $2',
       [rid, idemKey]
     );
     if (existing.rows[0]) {
       if (existing.rows[0].request_hash !== requestHash) {
-        throw unprocessable('idempotency_key_reused', 'This Idempotency-Key was already used with a different order');
+        throw unprocessable(
+          'idempotency_key_reused',
+          'This Idempotency-Key was already used with a different order'
+        );
       }
       const order = await getOrderView(client, existing.rows[0].order_id);
       await client.query('commit');
@@ -157,8 +173,10 @@ export async function createOrder(slug, idemKey, input) {
     if (!restaurant.accepting_orders) {
       throw unprocessable('ordering_closed', 'This restaurant is not accepting orders right now');
     }
-    const modeEnabled = input.orderType === 'dine_in' ? restaurant.dine_in_enabled : restaurant.takeaway_enabled;
-    if (!modeEnabled) throw unprocessable('order_type_disabled', 'This order type is not available');
+    const modeEnabled =
+      input.orderType === 'dine_in' ? restaurant.dine_in_enabled : restaurant.takeaway_enabled;
+    if (!modeEnabled)
+      throw unprocessable('order_type_disabled', 'This order type is not available');
 
     let table = null;
     if (input.orderType === 'dine_in') {
@@ -193,7 +211,9 @@ export async function createOrder(slug, idemKey, input) {
     const lines = input.items.map((item) => {
       const product = productById.get(item.productId);
       if (!product || !product.available) {
-        throw unprocessable('product_unavailable', 'A product in your cart is not available', { productId: item.productId });
+        throw unprocessable('product_unavailable', 'A product in your cart is not available', {
+          productId: item.productId,
+        });
       }
       const counts = new Map();
       const optionRows = [];
@@ -202,14 +222,24 @@ export async function createOrder(slug, idemKey, input) {
         const option = optionById.get(optionId);
         const group = option ? groupById.get(option.group_id) : null;
         if (!option || !group || group.product_id !== product.id) {
-          throw unprocessable('invalid_option', 'An option does not belong to this product', { productId: product.id, optionId });
+          throw unprocessable('invalid_option', 'An option does not belong to this product', {
+            productId: product.id,
+            optionId,
+          });
         }
         if (!option.available) {
-          throw unprocessable('option_unavailable', 'An option in your cart is not available', { productId: product.id, optionId });
+          throw unprocessable('option_unavailable', 'An option in your cart is not available', {
+            productId: product.id,
+            optionId,
+          });
         }
         counts.set(group.id, (counts.get(group.id) ?? 0) + 1);
         optionsUnit += toMillimes(option.price_delta);
-        optionRows.push({ groupName: group.name, optionName: option.name, priceDelta: option.price_delta });
+        optionRows.push({
+          groupName: group.name,
+          optionName: option.name,
+          priceDelta: option.price_delta,
+        });
       }
       for (const group of groups.rows.filter((g) => g.product_id === product.id)) {
         const n = counts.get(group.id) ?? 0;
@@ -221,7 +251,14 @@ export async function createOrder(slug, idemKey, input) {
           );
         }
       }
-      return { product, item, unit: toMillimes(product.price), optionsUnit, quantity: item.quantity, optionRows };
+      return {
+        product,
+        item,
+        unit: toMillimes(product.price),
+        optionsUnit,
+        quantity: item.quantity,
+        optionRows,
+      };
     });
 
     const priced = priceOrder(lines, {
@@ -245,10 +282,20 @@ export async function createOrder(slug, idemKey, input) {
        values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
        returning id`,
       [
-        rid, orderNumber, crypto.randomBytes(32).toString('base64url'), input.orderType,
-        table?.id ?? null, table?.label ?? null, input.customerName, input.customerPhone, input.notes,
-        restaurant.currency, fromMillimes(priced.subtotal), fromMillimes(priced.serviceCharge),
-        fromMillimes(priced.taxTotal), fromMillimes(priced.total),
+        rid,
+        orderNumber,
+        crypto.randomBytes(32).toString('base64url'),
+        input.orderType,
+        table?.id ?? null,
+        table?.label ?? null,
+        input.customerName,
+        input.customerPhone,
+        input.notes,
+        restaurant.currency,
+        fromMillimes(priced.subtotal),
+        fromMillimes(priced.serviceCharge),
+        fromMillimes(priced.taxTotal),
+        fromMillimes(priced.total),
       ]
     );
     const orderId = inserted.rows[0].id;
@@ -260,8 +307,16 @@ export async function createOrder(slug, idemKey, input) {
             quantity, line_total, notes, position)
          values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) returning id`,
         [
-          rid, orderId, l.product.id, l.product.name, l.product.price, fromMillimes(l.optionsUnit),
-          l.quantity, fromMillimes(priced.lines[index].lineTotal), l.item.notes, index,
+          rid,
+          orderId,
+          l.product.id,
+          l.product.name,
+          l.product.price,
+          fromMillimes(l.optionsUnit),
+          l.quantity,
+          fromMillimes(priced.lines[index].lineTotal),
+          l.item.notes,
+          index,
         ]
       );
       for (const o of l.optionRows) {

@@ -1,9 +1,10 @@
-﻿import { pool } from './pool.js';
+import { pool } from './pool.js';
 import { env } from '../config/env.js';
+import { logger } from '../config/logger.js';
 import { hashPassword } from '../utils/password.js';
 
 if (env.nodeEnv === 'production') {
-  console.error('Refusing to seed demo data in production.');
+  logger.error('refusing to seed demo data in production');
   process.exit(1);
 }
 
@@ -16,22 +17,26 @@ async function seed() {
     await client.query('begin');
 
     const user = async (email, fullName, admin = false) =>
-      (await client.query(
-        `insert into users (email, password_hash, full_name, is_platform_admin)
+      (
+        await client.query(
+          `insert into users (email, password_hash, full_name, is_platform_admin)
          values ($1, $2, $3, $4)
          on conflict (email) do update
            set password_hash = excluded.password_hash, full_name = excluded.full_name
          returning id`,
-        [email, hash, fullName, admin]
-      )).rows[0].id;
+          [email, hash, fullName, admin]
+        )
+      ).rows[0].id;
 
     const restaurant = async (slug, name) =>
-      (await client.query(
-        `insert into restaurants (slug, name, status) values ($1, $2, 'active')
+      (
+        await client.query(
+          `insert into restaurants (slug, name, status) values ($1, $2, 'active')
          on conflict (slug) do update set name = excluded.name, status = 'active'
          returning id`,
-        [slug, name]
-      )).rows[0].id;
+          [slug, name]
+        )
+      ).rows[0].id;
 
     const member = (rid, uid, role) =>
       client.query(
@@ -48,8 +53,11 @@ async function seed() {
     await user('admin@demo.local', 'Platform Admin', true);
 
     await client.query('commit');
-    console.log('Seeded demo-cafe-a and demo-cafe-b.');
-    console.log(`Dev logins: owner-a@demo.local, staff-a@demo.local, owner-b@demo.local, admin@demo.local / ${PASSWORD}`);
+    logger.info('seeded demo-cafe-a and demo-cafe-b');
+    logger.info(
+      { password: PASSWORD },
+      'dev logins: owner-a@demo.local, staff-a@demo.local, owner-b@demo.local, admin@demo.local'
+    );
   } catch (err) {
     await client.query('rollback');
     throw err;
@@ -60,6 +68,6 @@ async function seed() {
 }
 
 seed().catch((err) => {
-  console.error('seed failed:', err.message);
+  logger.fatal({ err: err.message, stack: err.stack }, 'seed failed');
   process.exit(1);
 });

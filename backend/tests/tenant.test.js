@@ -1,4 +1,4 @@
-﻿import { test, before, after } from 'node:test';
+import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { createApp } from '../src/app.js';
@@ -51,8 +51,7 @@ async function login(user) {
   return res.headers.getSetCookie()[0].split(';')[0];
 }
 
-const get = (path, c) =>
-  fetch(`${base}/api/v1${path}`, { headers: c ? { cookie: c } : {} });
+const get = (path, c) => fetch(`${base}/api/v1${path}`, { headers: c ? { cookie: c } : {} });
 
 before(async () => {
   passwordHash = await hashPassword(password);
@@ -80,7 +79,9 @@ before(async () => {
 });
 
 after(async () => {
-  await pool.query('delete from restaurant_members where restaurant_id = any($1::uuid[])', [created.restaurants]);
+  await pool.query('delete from restaurant_members where restaurant_id = any($1::uuid[])', [
+    created.restaurants,
+  ]);
   await pool.query('delete from restaurants where id = any($1::uuid[])', [created.restaurants]);
   await pool.query('delete from users where id = any($1::uuid[])', [created.users]);
   server.close();
@@ -96,7 +97,10 @@ test('a user only lists their own restaurants', async () => {
   const res = await get('/restaurants', cookie.ownerA);
   assert.equal(res.status, 200);
   const { restaurants } = await res.json();
-  assert.deepEqual(restaurants.map((r) => [r.slug, r.role]), [[slug['tenant-a'], 'owner']]);
+  assert.deepEqual(
+    restaurants.map((r) => [r.slug, r.role]),
+    [[slug['tenant-a'], 'owner']]
+  );
 });
 
 test('owner reads own team and no password data leaks', async () => {
@@ -131,12 +135,16 @@ test('deactivated membership loses access', async () => {
 });
 
 test('suspended restaurant is not reachable', async () => {
-  await pool.query(`update restaurants set status = 'suspended' where slug = $1`, [slug['tenant-b']]);
+  await pool.query(`update restaurants set status = 'suspended' where slug = $1`, [
+    slug['tenant-b'],
+  ]);
   try {
     const res = await get(`/restaurants/${slug['tenant-b']}/team`, cookie.ownerB);
     assert.equal(res.status, 404);
   } finally {
-    await pool.query(`update restaurants set status = 'active' where slug = $1`, [slug['tenant-b']]);
+    await pool.query(`update restaurants set status = 'active' where slug = $1`, [
+      slug['tenant-b'],
+    ]);
   }
 });
 

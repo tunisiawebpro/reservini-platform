@@ -1,4 +1,4 @@
-﻿import { test, before, after } from 'node:test';
+import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { createApp } from '../src/app.js';
@@ -39,10 +39,11 @@ async function addRestaurant(label, status = 'active') {
 }
 
 const addMember = (restaurantId, userId, role) =>
-  pool.query(
-    `insert into restaurant_members (restaurant_id, user_id, role) values ($1, $2, $3)`,
-    [restaurantId, userId, role]
-  );
+  pool.query(`insert into restaurant_members (restaurant_id, user_id, role) values ($1, $2, $3)`, [
+    restaurantId,
+    userId,
+    role,
+  ]);
 
 async function login(user) {
   const res = await fetch(`${base}/api/v1/auth/login`, {
@@ -71,7 +72,10 @@ async function mkCategory(c, s) {
 
 async function mkProduct(c, s, categoryId, extra = {}) {
   const res = await api('POST', `/restaurants/${s}/products`, c, {
-    name: uniq('Coffee'), price: '3.500', categoryId, ...extra,
+    name: uniq('Coffee'),
+    price: '3.500',
+    categoryId,
+    ...extra,
   });
   assert.equal(res.status, 201);
   return (await res.json()).product;
@@ -79,7 +83,8 @@ async function mkProduct(c, s, categoryId, extra = {}) {
 
 async function mkGroup(c, s, productId, extra = {}) {
   const res = await api('POST', `/restaurants/${s}/products/${productId}/option-groups`, c, {
-    name: uniq('Size'), ...extra,
+    name: uniq('Size'),
+    ...extra,
   });
   assert.equal(res.status, 201);
   return (await res.json()).group;
@@ -87,7 +92,8 @@ async function mkGroup(c, s, productId, extra = {}) {
 
 async function mkOption(c, s, groupId, extra = {}) {
   const res = await api('POST', `/restaurants/${s}/option-groups/${groupId}/options`, c, {
-    name: uniq('Large'), ...extra,
+    name: uniq('Large'),
+    ...extra,
   });
   assert.equal(res.status, 201);
   return (await res.json()).option;
@@ -124,7 +130,12 @@ before(async () => {
 after(async () => {
   const ids = created.restaurants;
   for (const table of [
-    'product_options', 'product_option_groups', 'tables', 'products', 'categories', 'restaurant_members',
+    'product_options',
+    'product_option_groups',
+    'tables',
+    'products',
+    'categories',
+    'restaurant_members',
   ]) {
     await pool.query(`delete from ${table} where restaurant_id = any($1::uuid[])`, [ids]);
   }
@@ -138,25 +149,47 @@ test('staff can read option groups but cannot create groups or options', async (
   const cat = await mkCategory(cookie.ownerA, slug.a);
   const product = await mkProduct(cookie.ownerA, slug.a, cat.id);
   const group = await mkGroup(cookie.ownerA, slug.a, product.id);
-  const read = await api('GET', `/restaurants/${slug.a}/products/${product.id}/option-groups`, cookie.staffA);
+  const read = await api(
+    'GET',
+    `/restaurants/${slug.a}/products/${product.id}/option-groups`,
+    cookie.staffA
+  );
   assert.equal(read.status, 200);
-  const denyGroup = await api('POST', `/restaurants/${slug.a}/products/${product.id}/option-groups`, cookie.staffA, { name: 'X' });
+  const denyGroup = await api(
+    'POST',
+    `/restaurants/${slug.a}/products/${product.id}/option-groups`,
+    cookie.staffA,
+    { name: 'X' }
+  );
   assert.equal(denyGroup.status, 403);
-  const denyOption = await api('POST', `/restaurants/${slug.a}/option-groups/${group.id}/options`, cookie.staffA, { name: 'X' });
+  const denyOption = await api(
+    'POST',
+    `/restaurants/${slug.a}/option-groups/${group.id}/options`,
+    cookie.staffA,
+    { name: 'X' }
+  );
   assert.equal(denyOption.status, 403);
 });
 
 test('owner builds a group with options and prices stay exact strings', async () => {
   const cat = await mkCategory(cookie.ownerA, slug.a);
   const product = await mkProduct(cookie.ownerA, slug.a, cat.id);
-  const group = await mkGroup(cookie.ownerA, slug.a, product.id, { name: 'Size', minSelect: 1, maxSelect: 1 });
+  const group = await mkGroup(cookie.ownerA, slug.a, product.id, {
+    name: 'Size',
+    minSelect: 1,
+    maxSelect: 1,
+  });
   const o1 = await mkOption(cookie.ownerA, slug.a, group.id, { priceDelta: '1.250' });
   const o2 = await mkOption(cookie.ownerA, slug.a, group.id, { priceDelta: 2 });
   const o3 = await mkOption(cookie.ownerA, slug.a, group.id);
   assert.equal(o1.priceDelta, '1.250');
   assert.equal(o2.priceDelta, '2.000');
   assert.equal(o3.priceDelta, '0.000');
-  const res = await api('GET', `/restaurants/${slug.a}/products/${product.id}/option-groups`, cookie.ownerA);
+  const res = await api(
+    'GET',
+    `/restaurants/${slug.a}/products/${product.id}/option-groups`,
+    cookie.ownerA
+  );
   const { groups } = await res.json();
   assert.equal(groups.length, 1);
   assert.equal(groups[0].options.length, 3);
@@ -167,22 +200,48 @@ test('invalid group and option input is rejected with 400', async () => {
   const product = await mkProduct(cookie.ownerA, slug.a, cat.id);
   const group = await mkGroup(cookie.ownerA, slug.a, product.id);
   const badGroups = [
-    { minSelect: 3, maxSelect: 2 }, { minSelect: -1 }, { maxSelect: 0 }, { name: '' }, { minSelect: 1.5 },
+    { minSelect: 3, maxSelect: 2 },
+    { minSelect: -1 },
+    { maxSelect: 0 },
+    { name: '' },
+    { minSelect: 1.5 },
   ];
   for (const override of badGroups) {
-    const res = await api('POST', `/restaurants/${slug.a}/products/${product.id}/option-groups`, cookie.ownerA, {
-      name: uniq('G'), ...override,
-    });
+    const res = await api(
+      'POST',
+      `/restaurants/${slug.a}/products/${product.id}/option-groups`,
+      cookie.ownerA,
+      {
+        name: uniq('G'),
+        ...override,
+      }
+    );
     assert.equal(res.status, 400, JSON.stringify(override));
   }
-  const badOptions = [{ priceDelta: '-1' }, { priceDelta: '1.2345' }, { priceDelta: 'abc' }, { name: '' }];
+  const badOptions = [
+    { priceDelta: '-1' },
+    { priceDelta: '1.2345' },
+    { priceDelta: 'abc' },
+    { name: '' },
+  ];
   for (const override of badOptions) {
-    const res = await api('POST', `/restaurants/${slug.a}/option-groups/${group.id}/options`, cookie.ownerA, {
-      name: uniq('O'), ...override,
-    });
+    const res = await api(
+      'POST',
+      `/restaurants/${slug.a}/option-groups/${group.id}/options`,
+      cookie.ownerA,
+      {
+        name: uniq('O'),
+        ...override,
+      }
+    );
     assert.equal(res.status, 400, JSON.stringify(override));
   }
-  const tooHigh = await api('PATCH', `/restaurants/${slug.a}/option-groups/${group.id}`, cookie.ownerA, { minSelect: 5 });
+  const tooHigh = await api(
+    'PATCH',
+    `/restaurants/${slug.a}/option-groups/${group.id}`,
+    cookie.ownerA,
+    { minSelect: 5 }
+  );
   assert.equal(tooHigh.status, 400);
 });
 
@@ -208,15 +267,25 @@ test('another restaurant owner gets 404 everywhere and nothing changes', async (
   }
   const g = await pool.query('select name from product_option_groups where id = $1', [group.id]);
   assert.equal(g.rows[0].name, group.name);
-  const o = await pool.query('select price_delta::text as p from product_options where id = $1', [option.id]);
+  const o = await pool.query('select price_delta::text as p from product_options where id = $1', [
+    option.id,
+  ]);
   assert.equal(o.rows[0].p, '1.000');
 });
 
 test('a group cannot be added to an archived product', async () => {
   const cat = await mkCategory(cookie.ownerA, slug.a);
   const product = await mkProduct(cookie.ownerA, slug.a, cat.id);
-  assert.equal((await api('DELETE', `/restaurants/${slug.a}/products/${product.id}`, cookie.ownerA)).status, 204);
-  const res = await api('POST', `/restaurants/${slug.a}/products/${product.id}/option-groups`, cookie.ownerA, { name: 'Late' });
+  assert.equal(
+    (await api('DELETE', `/restaurants/${slug.a}/products/${product.id}`, cookie.ownerA)).status,
+    204
+  );
+  const res = await api(
+    'POST',
+    `/restaurants/${slug.a}/products/${product.id}/option-groups`,
+    cookie.ownerA,
+    { name: 'Late' }
+  );
   assert.equal(res.status, 404);
 });
 
@@ -226,10 +295,16 @@ test('deleting a group removes its options in one transaction', async () => {
   const group = await mkGroup(cookie.ownerA, slug.a, product.id);
   await mkOption(cookie.ownerA, slug.a, group.id);
   await mkOption(cookie.ownerA, slug.a, group.id);
-  assert.equal((await api('DELETE', `/restaurants/${slug.a}/option-groups/${group.id}`, cookie.ownerA)).status, 204);
+  assert.equal(
+    (await api('DELETE', `/restaurants/${slug.a}/option-groups/${group.id}`, cookie.ownerA)).status,
+    204
+  );
   const left = await pool.query('select 1 from product_options where group_id = $1', [group.id]);
   assert.equal(left.rowCount, 0);
-  assert.equal((await api('DELETE', `/restaurants/${slug.a}/option-groups/${group.id}`, cookie.ownerA)).status, 404);
+  assert.equal(
+    (await api('DELETE', `/restaurants/${slug.a}/option-groups/${group.id}`, cookie.ownerA)).status,
+    404
+  );
 });
 
 test('deleting one option keeps the group', async () => {
@@ -237,7 +312,10 @@ test('deleting one option keeps the group', async () => {
   const product = await mkProduct(cookie.ownerA, slug.a, cat.id);
   const group = await mkGroup(cookie.ownerA, slug.a, product.id);
   const option = await mkOption(cookie.ownerA, slug.a, group.id);
-  assert.equal((await api('DELETE', `/restaurants/${slug.a}/options/${option.id}`, cookie.ownerA)).status, 204);
+  assert.equal(
+    (await api('DELETE', `/restaurants/${slug.a}/options/${option.id}`, cookie.ownerA)).status,
+    204
+  );
   const g = await pool.query('select 1 from product_option_groups where id = $1', [group.id]);
   assert.equal(g.rowCount, 1);
 });
@@ -248,7 +326,9 @@ test('public menu needs no login and shows the full structure', async () => {
   const hidden = await mkProduct(cookie.ownerA, slug.a, cat.id);
   const group = await mkGroup(cookie.ownerA, slug.a, product.id, { name: 'Size' });
   await mkOption(cookie.ownerA, slug.a, group.id, { name: 'Large', priceDelta: '1.250' });
-  const off = await api('PATCH', `/restaurants/${slug.a}/products/${hidden.id}`, cookie.ownerA, { available: false });
+  const off = await api('PATCH', `/restaurants/${slug.a}/products/${hidden.id}`, cookie.ownerA, {
+    available: false,
+  });
   assert.equal(off.status, 200);
 
   const res = await pub(`/restaurants/${slug.a}/menu`);
@@ -266,7 +346,10 @@ test('public menu needs no login and shows the full structure', async () => {
 test('public menu hides archived items, other restaurants and internal ids', async () => {
   const emptyCat = await mkCategory(cookie.ownerA, slug.a);
   const archived = await mkProduct(cookie.ownerA, slug.a, emptyCat.id);
-  assert.equal((await api('DELETE', `/restaurants/${slug.a}/products/${archived.id}`, cookie.ownerA)).status, 204);
+  assert.equal(
+    (await api('DELETE', `/restaurants/${slug.a}/products/${archived.id}`, cookie.ownerA)).status,
+    204
+  );
   const catB = await mkCategory(cookie.ownerB, slug.b);
   const productB = await mkProduct(cookie.ownerB, slug.b, catB.id);
 
@@ -308,11 +391,18 @@ test('public table lookup validates the token and leaks nothing else', async () 
   assert.equal((await pub(`/restaurants/${slug.a}/tables/${tableB.token}`)).status, 404);
   assert.equal((await pub(`/restaurants/${slug.a}/tables/abc`)).status, 404);
 
-  const rot = await api('POST', `/restaurants/${slug.a}/tables/${tableA.id}/rotate-token`, cookie.ownerA);
+  const rot = await api(
+    'POST',
+    `/restaurants/${slug.a}/tables/${tableA.id}/rotate-token`,
+    cookie.ownerA
+  );
   const rotated = (await rot.json()).table;
   assert.equal((await pub(`/restaurants/${slug.a}/tables/${tableA.token}`)).status, 404);
   assert.equal((await pub(`/restaurants/${slug.a}/tables/${rotated.token}`)).status, 200);
 
-  assert.equal((await api('DELETE', `/restaurants/${slug.a}/tables/${tableA.id}`, cookie.ownerA)).status, 204);
+  assert.equal(
+    (await api('DELETE', `/restaurants/${slug.a}/tables/${tableA.id}`, cookie.ownerA)).status,
+    204
+  );
   assert.equal((await pub(`/restaurants/${slug.a}/tables/${rotated.token}`)).status, 404);
 });

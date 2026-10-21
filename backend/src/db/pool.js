@@ -1,5 +1,6 @@
-﻿import pg from 'pg';
+import pg from 'pg';
 import { env } from '../config/env.js';
+import { logger } from '../config/logger.js';
 
 export const pool = new pg.Pool({
   connectionString: env.databaseUrl,
@@ -9,7 +10,7 @@ export const pool = new pg.Pool({
 });
 
 pool.on('error', (err) => {
-  console.error('Unexpected PostgreSQL pool error', err);
+  logger.error({ err: err.message, stack: err.stack }, 'unexpected PostgreSQL pool error');
 });
 
 export async function checkConnection() {

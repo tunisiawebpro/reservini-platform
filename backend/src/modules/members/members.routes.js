@@ -1,4 +1,4 @@
-﻿import { Router } from 'express';
+import { Router } from 'express';
 import { pool } from '../../db/pool.js';
 import { requireAuth } from '../../middleware/auth.js';
 import { requireRole } from '../../middleware/tenant.js';
@@ -8,17 +8,21 @@ const asyncHandler = (fn) => (req, res, next) => Promise.resolve(fn(req, res, ne
 export function membersRouter() {
   const router = Router();
 
-  router.get('/restaurants', requireAuth, asyncHandler(async (req, res) => {
-    const r = await pool.query(
-      `select r.slug, r.name, m.role
+  router.get(
+    '/restaurants',
+    requireAuth,
+    asyncHandler(async (req, res) => {
+      const r = await pool.query(
+        `select r.slug, r.name, m.role
          from restaurant_members m
          join restaurants r on r.id = m.restaurant_id
         where m.user_id = $1 and m.active and r.status in ('onboarding', 'active')
         order by r.name`,
-      [req.user.id]
-    );
-    res.json({ restaurants: r.rows });
-  }));
+        [req.user.id]
+      );
+      res.json({ restaurants: r.rows });
+    })
+  );
 
   router.get(
     '/restaurants/:slug/team',

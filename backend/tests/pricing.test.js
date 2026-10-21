@@ -1,6 +1,12 @@
-﻿import { test } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyRate, fromMillimes, priceOrder, toBasisPoints, toMillimes } from '../src/modules/orders/pricing.js';
+import {
+  applyRate,
+  fromMillimes,
+  priceOrder,
+  toBasisPoints,
+  toMillimes,
+} from '../src/modules/orders/pricing.js';
 
 test('toMillimes parses exact amounts', () => {
   assert.equal(toMillimes('12.345'), 12345n);
@@ -44,7 +50,10 @@ test('priceOrder computes lines, service charge, tax and total', () => {
     ],
     { serviceBps: 1000n, taxBps: 700n }
   );
-  assert.deepEqual(result.lines.map((l) => l.lineTotal), [7000n, 2000n]);
+  assert.deepEqual(
+    result.lines.map((l) => l.lineTotal),
+    [7000n, 2000n]
+  );
   assert.equal(result.subtotal, 9000n);
   assert.equal(result.serviceCharge, 900n);
   assert.equal(result.taxTotal, 693n);

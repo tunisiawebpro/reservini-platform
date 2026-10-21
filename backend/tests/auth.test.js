@@ -1,4 +1,4 @@
-﻿import { test, before, after } from 'node:test';
+import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { createApp } from '../src/app.js';
@@ -87,13 +87,19 @@ test('logout invalidates the session server-side', async () => {
 });
 
 test('state-changing request with a foreign Origin is refused', async () => {
-  const res = await post(start(), '/login', { email, password }, { origin: 'https://evil.example' });
+  const res = await post(
+    start(),
+    '/login',
+    { email, password },
+    { origin: 'https://evil.example' }
+  );
   assert.equal(res.status, 403);
 });
 
 test('login is rate limited', async () => {
   const base = start();
   let last;
-  for (let i = 0; i < 11; i++) last = await post(base, '/login', { email, password: 'wrong-password' });
+  for (let i = 0; i < 11; i++)
+    last = await post(base, '/login', { email, password: 'wrong-password' });
   assert.equal(last.status, 429);
 });

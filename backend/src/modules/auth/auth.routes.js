@@ -1,4 +1,4 @@
-﻿import { Router } from 'express';
+import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { pool } from '../../db/pool.js';
 import { env } from '../../config/env.js';
@@ -31,42 +31,53 @@ export function authRouter() {
       next(new AppError(429, 'too_many_requests', 'Too many attempts, try again later')),
   });
 
-  router.post('/login', loginLimiter, asyncHandler(async (req, res) => {
-    const { email, password } = req.body ?? {};
-    if (
-      typeof email !== 'string' || typeof password !== 'string' ||
-      !email || email.length > 254 || !password || password.length > 200
-    ) {
-      throw new AppError(400, 'validation_error', 'Email and password are required');
-    }
+  router.post(
+    '/login',
+    loginLimiter,
+    asyncHandler(async (req, res) => {
+      const { email, password } = req.body ?? {};
+      if (
+        typeof email !== 'string' ||
+        typeof password !== 'string' ||
+        !email ||
+        email.length > 254 ||
+        !password ||
+        password.length > 200
+      ) {
+        throw new AppError(400, 'validation_error', 'Email and password are required');
+      }
 
-    const found = await pool.query(
-      `select id, email, full_name, password_hash, is_platform_admin, status
+      const found = await pool.query(
+        `select id, email, full_name, password_hash, is_platform_admin, status
          from users where email = $1`,
-      [email.trim().toLowerCase()]
-    );
-    const user = found.rows[0];
-    const ok = await verifyPassword(user?.password_hash ?? (await getDummyHash()), password);
-    if (!user || user.status !== 'active' || !ok) {
-      throw new AppError(401, 'invalid_credentials', 'Invalid email or password');
-    }
+        [email.trim().toLowerCase()]
+      );
+      const user = found.rows[0];
+      const ok = await verifyPassword(user?.password_hash ?? (await getDummyHash()), password);
+      if (!user || user.status !== 'active' || !ok) {
+        throw new AppError(401, 'invalid_credentials', 'Invalid email or password');
+      }
 
-    const token = await createSession(user.id, req.headers['user-agent']);
-    res.cookie(COOKIE_NAME, token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: env.nodeEnv === 'production',
-      path: '/',
-      maxAge: env.sessionTtlHours * 3600 * 1000,
-    });
-    res.json({ user: publicUser(user) });
-  }));
+      const token = await createSession(user.id, req.headers['user-agent']);
+      res.cookie(COOKIE_NAME, token, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: env.nodeEnv === 'production',
+        path: '/',
+        maxAge: env.sessionTtlHours * 3600 * 1000,
+      });
+      res.json({ user: publicUser(user) });
+    })
+  );
 
-  router.post('/logout', asyncHandler(async (req, res) => {
-    if (req.sessionToken) await deleteSession(req.sessionToken);
-    res.clearCookie(COOKIE_NAME, { path: '/' });
-    res.status(204).end();
-  }));
+  router.post(
+    '/logout',
+    asyncHandler(async (req, res) => {
+      if (req.sessionToken) await deleteSession(req.sessionToken);
+      res.clearCookie(COOKIE_NAME, { path: '/' });
+      res.status(204).end();
+    })
+  );
 
   router.get('/me', requireAuth, (req, res) => {
     res.json({ user: publicUser(req.user) });

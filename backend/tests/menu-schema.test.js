@@ -1,4 +1,4 @@
-﻿import { test, after } from 'node:test';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { pool } from '../src/db/pool.js';
 
@@ -20,26 +20,42 @@ async function inRolledBackTx(fn) {
 const failsWith = (promise, code) => assert.rejects(promise, (err) => err.code === code);
 
 const restaurant = async (c, slug) =>
-  (await c.query(`insert into restaurants (slug, name) values ($1, 'R') returning id`, [slug])).rows[0].id;
+  (await c.query(`insert into restaurants (slug, name) values ($1, 'R') returning id`, [slug]))
+    .rows[0].id;
 const category = async (c, rid, slug) =>
-  (await c.query(`insert into categories (restaurant_id, slug, name) values ($1, $2, 'C') returning id`, [rid, slug])).rows[0].id;
+  (
+    await c.query(
+      `insert into categories (restaurant_id, slug, name) values ($1, $2, 'C') returning id`,
+      [rid, slug]
+    )
+  ).rows[0].id;
 const product = async (c, rid, cid, slug, price = '5.000') =>
-  (await c.query(
-    `insert into products (restaurant_id, category_id, slug, name, price) values ($1, $2, $3, 'P', $4) returning id`,
-    [rid, cid, slug, price]
-  )).rows[0].id;
+  (
+    await c.query(
+      `insert into products (restaurant_id, category_id, slug, name, price) values ($1, $2, $3, 'P', $4) returning id`,
+      [rid, cid, slug, price]
+    )
+  ).rows[0].id;
 const group = async (c, rid, pid, min = 0, max = 1) =>
-  (await c.query(
-    `insert into product_option_groups (restaurant_id, product_id, name, min_select, max_select)
+  (
+    await c.query(
+      `insert into product_option_groups (restaurant_id, product_id, name, min_select, max_select)
      values ($1, $2, 'G', $3, $4) returning id`,
-    [rid, pid, min, max]
-  )).rows[0].id;
+      [rid, pid, min, max]
+    )
+  ).rows[0].id;
 const addTable = (c, rid, label, token) =>
-  c.query(`insert into tables (restaurant_id, label, token) values ($1, $2, $3)`, [rid, label, token]);
+  c.query(`insert into tables (restaurant_id, label, token) values ($1, $2, $3)`, [
+    rid,
+    label,
+    token,
+  ]);
 const token = (seed) => seed.padEnd(43, 'x');
 
 test('migration 003 is recorded', async () => {
-  const r = await pool.query(`select 1 from schema_migrations where filename = '003_menu_and_tables.sql'`);
+  const r = await pool.query(
+    `select 1 from schema_migrations where filename = '003_menu_and_tables.sql'`
+  );
   assert.equal(r.rowCount, 1);
 });
 
@@ -105,7 +121,10 @@ test('an option cannot attach to another restaurant option group', () =>
     const pid = await product(c, b, await category(c, b, 'drinks'), 'coffee');
     const foreignGroup = await group(c, b, pid);
     await failsWith(
-      c.query(`insert into product_options (restaurant_id, group_id, name) values ($1, $2, 'Extra')`, [a, foreignGroup]),
+      c.query(
+        `insert into product_options (restaurant_id, group_id, name) values ($1, $2, 'Extra')`,
+        [a, foreignGroup]
+      ),
       '23503'
     );
   }));
@@ -133,7 +152,10 @@ test('active table labels are unique, but an archived label can be reused', () =
     const a = await restaurant(c, 'ms-o');
     await addTable(c, a, 'T1', token('one'));
     await failsInSavepoint(c, () => addTable(c, a, 'T1', token('two')), '23505');
-    await c.query(`update tables set archived_at = now() where restaurant_id = $1 and label = 'T1'`, [a]);
+    await c.query(
+      `update tables set archived_at = now() where restaurant_id = $1 and label = 'T1'`,
+      [a]
+    );
     await addTable(c, a, 'T1', token('three'));
   }));
 

@@ -1,7 +1,8 @@
-﻿import fs from 'node:fs/promises';
+import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pool } from './pool.js';
+import { logger } from '../config/logger.js';
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'migrations');
 const LOCK_ID = 727274;
@@ -27,13 +28,13 @@ async function run() {
         await client.query(sql);
         await client.query('insert into schema_migrations (filename) values ($1)', [file]);
         await client.query('commit');
-        console.log(`applied ${file}`);
+        logger.info({ file }, 'migration applied');
       } catch (err) {
         await client.query('rollback');
         throw err;
       }
     }
-    console.log('migrations up to date');
+    logger.info({ count: files.length - applied.size }, 'migrations up to date');
   } finally {
     await client.query('select pg_advisory_unlock($1)', [LOCK_ID]).catch(() => {});
     client.release();
@@ -42,7 +43,6 @@ async function run() {
 }
 
 run().catch((err) => {
-  console.error('migration failed:', err.message);
+  logger.fatal({ err: err.message, stack: err.stack }, 'migration failed');
   process.exit(1);
 });
-

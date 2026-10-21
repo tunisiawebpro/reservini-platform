@@ -1,4 +1,4 @@
-﻿import crypto from 'node:crypto';
+import crypto from 'node:crypto';
 import { AppError } from './AppError.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -34,7 +34,8 @@ export function int(body, key, { min, max, optional = false } = {}) {
     if (optional) return undefined;
     fail(`${key} is required`);
   }
-  if (!Number.isInteger(v) || v < min || v > max) fail(`${key} must be an integer between ${min} and ${max}`);
+  if (!Number.isInteger(v) || v < min || v > max)
+    fail(`${key} must be an integer between ${min} and ${max}`);
   return v;
 }
 

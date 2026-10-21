@@ -1,4 +1,4 @@
-﻿import crypto from 'node:crypto';
+import crypto from 'node:crypto';
 import { pool } from '../../db/pool.js';
 import { env } from '../../config/env.js';
 

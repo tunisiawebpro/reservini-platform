@@ -1,3 +1,7 @@
 ﻿node_modules/
-.env
+coverage/
 *.log
+.env
+.env.*
+!.env.example
+s.out

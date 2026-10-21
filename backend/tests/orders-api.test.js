@@ -1,4 +1,4 @@
-﻿import { test, before, after } from 'node:test';
+import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { createApp } from '../src/app.js';
@@ -17,7 +17,8 @@ const tok = () => crypto.randomBytes(32).toString('base64url');
 const key = () => `k-${crypto.randomBytes(8).toString('hex')}`;
 const rows = async (sql, params) => (await pool.query(sql, params)).rows;
 const count = async (restaurantId) =>
-  (await rows('select count(*)::int as n from orders where restaurant_id = $1', [restaurantId]))[0].n;
+  (await rows('select count(*)::int as n from orders where restaurant_id = $1', [restaurantId]))[0]
+    .n;
 
 async function mkRestaurant(label, status = 'active') {
   const [r] = await rows(
@@ -28,12 +29,20 @@ async function mkRestaurant(label, status = 'active') {
 }
 
 const mkCategory = async (restaurantId) =>
-  (await rows(
-    `insert into categories (restaurant_id, slug, name) values ($1, 'menu', 'Menu') returning id`,
-    [restaurantId]
-  ))[0].id;
+  (
+    await rows(
+      `insert into categories (restaurant_id, slug, name) values ($1, 'menu', 'Menu') returning id`,
+      [restaurantId]
+    )
+  )[0].id;
 
-async function mkProduct(restaurantId, categoryId, name, price, { available = true, archived = false } = {}) {
+async function mkProduct(
+  restaurantId,
+  categoryId,
+  name,
+  price,
+  { available = true, archived = false } = {}
+) {
   const [p] = await rows(
     `insert into products (restaurant_id, category_id, slug, name, price, available, archived_at)
      values ($1, $2, $3, $4, $5, $6, ${archived ? 'now()' : 'null'}) returning id`,
@@ -43,18 +52,22 @@ async function mkProduct(restaurantId, categoryId, name, price, { available = tr
 }
 
 const mkGroup = async (restaurantId, productId, name, min, max) =>
-  (await rows(
-    `insert into product_option_groups (restaurant_id, product_id, name, min_select, max_select)
+  (
+    await rows(
+      `insert into product_option_groups (restaurant_id, product_id, name, min_select, max_select)
      values ($1, $2, $3, $4, $5) returning id`,
-    [restaurantId, productId, name, min, max]
-  ))[0].id;
+      [restaurantId, productId, name, min, max]
+    )
+  )[0].id;
 
 const mkOption = async (restaurantId, groupId, name, delta, available = true) =>
-  (await rows(
-    `insert into product_options (restaurant_id, group_id, name, price_delta, available)
+  (
+    await rows(
+      `insert into product_options (restaurant_id, group_id, name, price_delta, available)
      values ($1, $2, $3, $4, $5) returning id`,
-    [restaurantId, groupId, name, delta, available]
-  ))[0].id;
+      [restaurantId, groupId, name, delta, available]
+    )
+  )[0].id;
 
 async function mkTable(restaurantId, label, archived = false) {
   const token = tok();
@@ -112,10 +125,19 @@ after(async () => {
 const post = (s, body, { idem = key(), headers = {} } = {}) =>
   fetch(`${base}/api/v1/public/restaurants/${s}/orders`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', ...(idem ? { 'idempotency-key': idem } : {}), ...headers },
+    headers: {
+      'content-type': 'application/json',
+      ...(idem ? { 'idempotency-key': idem } : {}),
+      ...headers,
+    },
     body: JSON.stringify(body),
   });
-const takeaway = (items, extra = {}) => ({ orderType: 'takeaway', customerName: 'Sami', items, ...extra });
+const takeaway = (items, extra = {}) => ({
+  orderType: 'takeaway',
+  customerName: 'Sami',
+  items,
+  ...extra,
+});
 const line = (productId, quantity = 1, optionIds = []) => ({ productId, quantity, optionIds });
 const track = (token) => fetch(`${base}/api/v1/public/orders/${token}`);
 
@@ -130,7 +152,9 @@ test('totals are computed on the server from database prices and snapshotted', a
       { ...line(ids.coffee, 2, [ids.large, ids.milk]), unitPrice: '0.001' },
       line(ids.tea),
     ]),
-    total: '0.001', subtotal: '0.001', price: '0.001',
+    total: '0.001',
+    subtotal: '0.001',
+    price: '0.001',
   });
   assert.equal(res.status, 201);
   const { order, replayed } = await res.json();
@@ -158,11 +182,18 @@ test('totals are computed on the server from database prices and snapshotted', a
     [order.publicToken]
   );
   assert.equal(snap.length, 3);
-  assert.deepEqual(snap.filter((r) => r.product_name === 'Coffee').map((r) => r.option_name), ['Large', 'Milk']);
+  assert.deepEqual(
+    snap.filter((r) => r.product_name === 'Coffee').map((r) => r.option_name),
+    ['Large', 'Milk']
+  );
 });
 
 test('dine-in order binds to the scanned table and logs a created event', async () => {
-  const res = await post(slug.a, { orderType: 'dine_in', tableToken: table.a, items: [line(ids.tea)] });
+  const res = await post(slug.a, {
+    orderType: 'dine_in',
+    tableToken: table.a,
+    items: [line(ids.tea)],
+  });
   assert.equal(res.status, 201);
   const text = await res.text();
   const { order } = JSON.parse(text);
@@ -178,14 +209,25 @@ test('dine-in order binds to the scanned table and logs a created event', async 
   assert.equal(events[0].event_type, 'created');
   assert.equal(events[0].from_status, null);
   assert.equal(events[0].to_status, 'pending');
-  const paid = await rows('select payment_status, paid_by_user_id from orders where public_token = $1', [order.publicToken]);
+  const paid = await rows(
+    'select payment_status, paid_by_user_id from orders where public_token = $1',
+    [order.publicToken]
+  );
   assert.equal(paid[0].payment_status, 'unpaid');
   assert.equal(paid[0].paid_by_user_id, null);
 });
 
 test('takeaway needs a customer name and ignores a table token', async () => {
-  await expectError(await post(slug.a, { orderType: 'takeaway', items: [line(ids.tea)] }), 400, 'validation_error');
-  await expectError(await post(slug.a, takeaway([line(ids.tea)], { customerName: '   ' })), 400, 'validation_error');
+  await expectError(
+    await post(slug.a, { orderType: 'takeaway', items: [line(ids.tea)] }),
+    400,
+    'validation_error'
+  );
+  await expectError(
+    await post(slug.a, takeaway([line(ids.tea)], { customerName: '   ' })),
+    400,
+    'validation_error'
+  );
   const res = await post(slug.a, takeaway([line(ids.tea)], { tableToken: table.a }));
   assert.equal(res.status, 201);
   const { order } = await res.json();
@@ -196,23 +238,43 @@ test('takeaway needs a customer name and ignores a table token', async () => {
 test('dine-in rejects missing, unknown, foreign and archived table tokens', async () => {
   const items = [line(ids.tea)];
   await expectError(await post(slug.a, { orderType: 'dine_in', items }), 400, 'validation_error');
-  await expectError(await post(slug.a, { orderType: 'dine_in', tableToken: tok(), items }), 422, 'invalid_table');
-  await expectError(await post(slug.a, { orderType: 'dine_in', tableToken: table.b, items }), 422, 'invalid_table');
-  await expectError(await post(slug.a, { orderType: 'dine_in', tableToken: table.archived, items }), 422, 'invalid_table');
+  await expectError(
+    await post(slug.a, { orderType: 'dine_in', tableToken: tok(), items }),
+    422,
+    'invalid_table'
+  );
+  await expectError(
+    await post(slug.a, { orderType: 'dine_in', tableToken: table.b, items }),
+    422,
+    'invalid_table'
+  );
+  await expectError(
+    await post(slug.a, { orderType: 'dine_in', tableToken: table.archived, items }),
+    422,
+    'invalid_table'
+  );
 });
 
 test('malformed requests are rejected with 400 and create nothing', async () => {
   const start = await count(rid.a);
   const tea = [line(ids.tea)];
   const overrides = [
-    { orderType: 'delivery' }, { items: [] }, { items: undefined }, { items: [null] },
+    { orderType: 'delivery' },
+    { items: [] },
+    { items: undefined },
+    { items: [null] },
     { items: Array.from({ length: 51 }, () => line(ids.tea)) },
-    { items: [line(ids.tea, 0)] }, { items: [line(ids.tea, 100)] }, { items: [line(ids.tea, 1.5)] },
-    { items: [{ productId: ids.tea, quantity: '2' }] }, { items: [line('nope')] },
+    { items: [line(ids.tea, 0)] },
+    { items: [line(ids.tea, 100)] },
+    { items: [line(ids.tea, 1.5)] },
+    { items: [{ productId: ids.tea, quantity: '2' }] },
+    { items: [line('nope')] },
     { items: [{ productId: ids.tea, quantity: 1, optionIds: 'x' }] },
     { items: [line(ids.coffee, 1, [ids.large, ids.large])] },
-    { notes: 'x'.repeat(501) }, { items: [{ ...line(ids.tea), notes: 'x'.repeat(201) }] },
-    { customerPhone: 'abc' }, { customerName: 123 },
+    { notes: 'x'.repeat(501) },
+    { items: [{ ...line(ids.tea), notes: 'x'.repeat(201) }] },
+    { customerPhone: 'abc' },
+    { customerName: 123 },
   ];
   for (const override of overrides) {
     const res = await post(slug.a, { ...takeaway(tea), ...override });
@@ -230,7 +292,11 @@ test('unavailable, archived, unknown and foreign products are rejected', async (
   for (const productId of [ids.soldout, ids.gone, ids.pizza, crypto.randomUUID()]) {
     await expectError(await post(slug.a, takeaway([line(productId)])), 422, 'product_unavailable');
   }
-  await expectError(await post(slug.a, takeaway([line(ids.tea), line(ids.soldout)])), 422, 'product_unavailable');
+  await expectError(
+    await post(slug.a, takeaway([line(ids.tea), line(ids.soldout)])),
+    422,
+    'product_unavailable'
+  );
   assert.equal(await count(rid.a), start);
 });
 
@@ -254,7 +320,10 @@ test('option rules are enforced on the server', async () => {
 
 test('restaurant settings control which orders are accepted', async () => {
   const set = (column, value) =>
-    pool.query(`update restaurant_settings set ${column} = $1 where restaurant_id = $2`, [value, rid.a]);
+    pool.query(`update restaurant_settings set ${column} = $1 where restaurant_id = $2`, [
+      value,
+      rid.a,
+    ]);
   const dineIn = { orderType: 'dine_in', tableToken: table.a, items: [line(ids.tea)] };
   try {
     await set('accepting_orders', false);
@@ -290,8 +359,16 @@ test('unknown and not-yet-active restaurants give identical 404 responses', asyn
 test('a retried submission returns the same order instead of creating a duplicate', async () => {
   const k = key();
   const start = await count(rid.a);
-  const first = await post(slug.a, takeaway([line(ids.coffee, 1, [ids.large, ids.milk, ids.sugar])]), { idem: k });
-  const second = await post(slug.a, takeaway([line(ids.coffee, 1, [ids.sugar, ids.milk, ids.large])]), { idem: k });
+  const first = await post(
+    slug.a,
+    takeaway([line(ids.coffee, 1, [ids.large, ids.milk, ids.sugar])]),
+    { idem: k }
+  );
+  const second = await post(
+    slug.a,
+    takeaway([line(ids.coffee, 1, [ids.sugar, ids.milk, ids.large])]),
+    { idem: k }
+  );
   assert.equal(first.status, 201);
   assert.equal(second.status, 200);
   const a = await first.json();
@@ -306,7 +383,9 @@ test('simultaneous submissions with one key create exactly one order', async () 
   const k = key();
   const start = await count(rid.a);
   const body = takeaway([line(ids.tea, 2)]);
-  const results = await Promise.all(Array.from({ length: 8 }, () => post(slug.a, body, { idem: k })));
+  const results = await Promise.all(
+    Array.from({ length: 8 }, () => post(slug.a, body, { idem: k }))
+  );
   const statuses = results.map((r) => r.status);
   const bodies = await Promise.all(results.map((r) => r.json()));
   assert.equal(statuses.filter((s) => s === 201).length, 1);
@@ -319,7 +398,11 @@ test('reusing a key with a different payload is rejected', async () => {
   const k = key();
   assert.equal((await post(slug.a, takeaway([line(ids.tea, 1)]), { idem: k })).status, 201);
   const start = await count(rid.a);
-  await expectError(await post(slug.a, takeaway([line(ids.tea, 2)]), { idem: k }), 422, 'idempotency_key_reused');
+  await expectError(
+    await post(slug.a, takeaway([line(ids.tea, 2)]), { idem: k }),
+    422,
+    'idempotency_key_reused'
+  );
   assert.equal(await count(rid.a), start);
 });
 
@@ -342,7 +425,9 @@ test('order numbers are sequential and unique per restaurant', async () => {
   assert.equal(numbers[1], numbers[0] + 1);
   assert.equal(numbers[2], numbers[0] + 2);
 
-  const parallel = await Promise.all(Array.from({ length: 6 }, () => post(slug.b, takeaway([line(ids.pizza)]))));
+  const parallel = await Promise.all(
+    Array.from({ length: 6 }, () => post(slug.b, takeaway([line(ids.pizza)])))
+  );
   const more = [];
   for (const res of parallel) {
     assert.equal(res.status, 201);
@@ -352,7 +437,10 @@ test('order numbers are sequential and unique per restaurant', async () => {
 });
 
 test('tracking by public token works and leaks no internal or personal data', async () => {
-  const res = await post(slug.a, takeaway([line(ids.tea)], { customerPhone: '+216 20 123 456', notes: 'no sugar' }));
+  const res = await post(
+    slug.a,
+    takeaway([line(ids.tea)], { customerPhone: '+216 20 123 456', notes: 'no sugar' })
+  );
   const { order } = await res.json();
   const tracked = await track(order.publicToken);
   assert.equal(tracked.status, 200);
@@ -371,7 +459,9 @@ test('tracking by public token works and leaks no internal or personal data', as
 test('an order keeps its names and prices after the menu changes', async () => {
   const res = await post(slug.a, takeaway([line(ids.cake, 2)]));
   const { order } = await res.json();
-  await pool.query(`update products set price = '9.999', name = 'Renamed' where id = $1`, [ids.cake]);
+  await pool.query(`update products set price = '9.999', name = 'Renamed' where id = $1`, [
+    ids.cake,
+  ]);
   const tracked = await (await track(order.publicToken)).json();
   assert.equal(tracked.order.items[0].name, 'Cake');
   assert.equal(tracked.order.items[0].unitPrice, '5.000');

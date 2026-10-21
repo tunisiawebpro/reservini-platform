@@ -1,4 +1,4 @@
-﻿import { test, after } from 'node:test';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { pool } from '../src/db/pool.js';
 
@@ -18,9 +18,15 @@ async function inRolledBackTx(fn) {
 }
 
 const addUser = (c, email) =>
-  c.query(`insert into users (email, password_hash, full_name) values ($1, 'x', 'T') returning id`, [email]);
+  c.query(
+    `insert into users (email, password_hash, full_name) values ($1, 'x', 'T') returning id`,
+    [email]
+  );
 const addSession = (c, userId, hash, interval) =>
-  c.query(`insert into sessions (token_hash, user_id, expires_at) values ($1, $2, now() + $3::interval)`, [hash, userId, interval]);
+  c.query(
+    `insert into sessions (token_hash, user_id, expires_at) values ($1, $2, now() + $3::interval)`,
+    [hash, userId, interval]
+  );
 
 test('migration 002 is recorded', async () => {
   const r = await pool.query(`select 1 from schema_migrations where filename = '002_sessions.sql'`);

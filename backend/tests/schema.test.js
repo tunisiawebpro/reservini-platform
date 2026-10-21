@@ -1,4 +1,4 @@
-﻿import { test, after } from 'node:test';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { pool } from '../src/db/pool.js';
 
@@ -24,10 +24,15 @@ async function failsWith(promise, code) {
 const addRestaurant = (c, slug) =>
   c.query(`insert into restaurants (slug, name) values ($1, 'Test') returning id`, [slug]);
 const addUser = (c, email) =>
-  c.query(`insert into users (email, password_hash, full_name) values ($1, 'x', 'T') returning id`, [email]);
+  c.query(
+    `insert into users (email, password_hash, full_name) values ($1, 'x', 'T') returning id`,
+    [email]
+  );
 
 test('migration 001 is recorded', async () => {
-  const r = await pool.query(`select 1 from schema_migrations where filename = '001_init_tenancy.sql'`);
+  const r = await pool.query(
+    `select 1 from schema_migrations where filename = '001_init_tenancy.sql'`
+  );
   assert.equal(r.rowCount, 1);
 });
 
@@ -58,7 +63,10 @@ test('invalid member role is rejected', () =>
     const r = (await addRestaurant(c, 'cafe-b')).rows[0];
     const u = (await addUser(c, 'b@example.com')).rows[0];
     await failsWith(
-      c.query(`insert into restaurant_members (restaurant_id, user_id, role) values ($1, $2, 'god')`, [r.id, u.id]),
+      c.query(
+        `insert into restaurant_members (restaurant_id, user_id, role) values ($1, $2, 'god')`,
+        [r.id, u.id]
+      ),
       '23514'
     );
   }));
@@ -76,6 +84,9 @@ test('a restaurant with members cannot be deleted', () =>
   inRolledBackTx(async (c) => {
     const r = (await addRestaurant(c, 'cafe-d')).rows[0];
     const u = (await addUser(c, 'd@example.com')).rows[0];
-    await c.query(`insert into restaurant_members (restaurant_id, user_id, role) values ($1, $2, 'owner')`, [r.id, u.id]);
+    await c.query(
+      `insert into restaurant_members (restaurant_id, user_id, role) values ($1, $2, 'owner')`,
+      [r.id, u.id]
+    );
     await failsWith(c.query('delete from restaurants where id = $1', [r.id]), '23503');
   }));

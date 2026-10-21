@@ -1,4 +1,4 @@
-﻿import { AppError } from '../utils/AppError.js';
+import { AppError } from '../utils/AppError.js';
 import { env } from '../config/env.js';
 import { findSession } from '../modules/auth/session.service.js';
 

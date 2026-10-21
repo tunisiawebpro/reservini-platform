@@ -1,4 +1,4 @@
-﻿import { AppError } from './AppError.js';
+import { AppError } from './AppError.js';
 import { isUuid } from './validate.js';
 
 export const notFoundError = () => new AppError(404, 'not_found', 'Not found');
@@ -13,7 +13,9 @@ export const handler = (fn) => async (req, res, next) => {
     await fn(req, res);
   } catch (err) {
     if (err.code === '23505') {
-      return next(new AppError(409, 'conflict', 'A record with the same unique value already exists'));
+      return next(
+        new AppError(409, 'conflict', 'A record with the same unique value already exists')
+      );
     }
     if (err.code === '23503') {
       return next(new AppError(409, 'conflict', 'Record is referenced by other data'));

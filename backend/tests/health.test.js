@@ -1,4 +1,4 @@
-﻿import { test, after } from 'node:test';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from '../src/app.js';
 import { pool } from '../src/db/pool.js';

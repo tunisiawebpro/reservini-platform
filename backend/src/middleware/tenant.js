@@ -1,4 +1,4 @@
-﻿import { pool } from '../db/pool.js';
+import { pool } from '../db/pool.js';
 import { AppError } from '../utils/AppError.js';
 
 // Must run after requireAuth. The tenant is derived from the URL slug AND the

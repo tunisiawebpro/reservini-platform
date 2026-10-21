@@ -1,4 +1,4 @@
-﻿const AMOUNT = /^(\d+)(?:\.(\d{1,3}))?$/;
+const AMOUNT = /^(\d+)(?:\.(\d{1,3}))?$/;
 const RATE = /^(\d+)(?:\.(\d{1,4}))?$/;
 
 // Amounts are handled as integer millimes (1 TND = 1000) so no floating point is involved.
@@ -32,5 +32,11 @@ export function priceOrder(lines, { serviceBps = 0n, taxBps = 0n } = {}) {
   const subtotal = priced.reduce((sum, l) => sum + l.lineTotal, 0n);
   const serviceCharge = applyRate(subtotal, serviceBps);
   const taxTotal = applyRate(subtotal + serviceCharge, taxBps);
-  return { lines: priced, subtotal, serviceCharge, taxTotal, total: subtotal + serviceCharge + taxTotal };
+  return {
+    lines: priced,
+    subtotal,
+    serviceCharge,
+    taxTotal,
+    total: subtotal + serviceCharge + taxTotal,
+  };
 }
