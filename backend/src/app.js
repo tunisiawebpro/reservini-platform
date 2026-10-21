@@ -12,6 +12,7 @@ import { optionsRouter } from './modules/menu/options.routes.js';
 import { publicRouter } from './modules/public/public.routes.js';
 import { publicOrdersRouter } from './modules/orders/orders.public.routes.js';
 import { staffOrdersRouter } from './modules/orders/orders.staff.routes.js';
+import { settingsRouter } from './modules/settings/settings.routes.js';
 import { checkConnection } from './db/pool.js';
 
 export function createApp(options = {}) {
@@ -63,6 +64,7 @@ export function createApp(options = {}) {
   app.use('/api/v1', menuRouter());
   app.use('/api/v1', optionsRouter());
   app.use('/api/v1', staffOrdersRouter());
+  app.use('/api/v1', settingsRouter());
 
   app.use(notFound);
   app.use(errorHandler);

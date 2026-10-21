@@ -28,3 +28,24 @@ export function requireRole(...roles) {
     }
   };
 }
+
+// Resolves the tenant from the URL slug alone, without requiring a
+// membership. It is used by the invitation routes, where the person acting
+// is not (yet) a member of the restaurant. The invitation token is the
+// actual permission there; the slug only says which restaurant it is for.
+export function resolveTenant() {
+  return async (req, res, next) => {
+    try {
+      const found = await pool.query(
+        `select id, slug, name, status from restaurants where slug = $1`,
+        [req.params.slug]
+      );
+      const tenant = found.rows[0];
+      if (!tenant) throw new AppError(404, 'not_found', 'Restaurant not found');
+      req.tenant = tenant;
+      next();
+    } catch (err) {
+      next(err);
+    }
+  };
+}
