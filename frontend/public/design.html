@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Design system</title>
+  <link rel="stylesheet" href="/css/ds.css">
+</head>
+<body>
+  <section class="hero">
+    <div class="container stack">
+      <div class="row">
+        <span class="badge badge-pending" data-i18n="status.pending">En attente</span>
+        <span class="badge badge-ok" data-i18n="status.ready">Prête</span>
+        <span class="badge badge-bad" data-i18n="status.rejected">Refusée</span>
+        <span style="flex:1"></span>
+        <button class="btn btn-ghost" data-lang="fr">FR</button>
+        <button class="btn btn-ghost" data-lang="ar">AR</button>
+        <button class="btn btn-ghost" data-lang="en">EN</button>
+      </div>
+      <h1 class="reveal">Commandez à table, sans attendre.</h1>
+      <p class="reveal">Un seul système pour les restaurants et les cafés : menu, commandes, cuisine et suivi en direct.</p>
+      <div class="row reveal">
+        <button class="btn" id="demo-toast" data-i18n="order.send">Envoyer la commande</button>
+        <button class="btn btn-soft" id="demo-dialog" data-i18n="common.confirm">Confirmer</button>
+        <button class="btn btn-ghost" id="demo-load">Chargement</button>
+      </div>
+    </div>
+  </section>
+  <main class="container stack" style="padding-block: 32px 64px">
+    <div class="grid">
+      <div class="card lift reveal"><p class="muted">Commandes</p><h2 data-count="128">0</h2></div>
+      <div class="card lift reveal"><p class="muted">Ventes (TND)</p><h2 data-count="2450.5" data-dec="1">0</h2></div>
+      <div class="card lift reveal"><p class="muted">Temps moyen (min)</p><h2 data-count="7">0</h2></div>
+    </div>
+    <div class="card reveal stack">
+      <div class="field"><label for="n">Nom</label><input id="n" class="input" placeholder="Sami"></div>
+      <div class="field"><label for="p">Téléphone</label><input id="p" class="input" aria-invalid="true" value="abc"><span class="error">Numéro invalide</span></div>
+    </div>
+    <div class="grid" id="skeletons">
+      <div class="card"><div class="skeleton" style="block-size:120px"></div><div class="skeleton" style="margin-block-start:12px;inline-size:60%"></div></div>
+      <div class="card empty"><span class="icon">☕</span><span data-i18n="cart.empty">Votre panier est vide</span></div>
+    </div>
+  </main>
+  <script type="module">
+    import { initLocale, setLocale } from '/js/core/i18n.js';
+    import { reveal, countUp, enableRipples, toast, confirmDialog } from '/js/core/motion.js';
+    initLocale(); enableRipples(); reveal();
+    document.querySelectorAll('[data-count]').forEach((el) => countUp(el, Number(el.dataset.count), { decimals: Number(el.dataset.dec ?? 0) }));
+    document.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', () => setLocale(b.dataset.lang)));
+    document.getElementById('demo-toast').addEventListener('click', () => toast('Commande envoyée ✓', 'ok'));
+    document.getElementById('demo-dialog').addEventListener('click', async () => toast((await confirmDialog({ title: 'Annuler la commande ?', message: 'Cette action est définitive.', danger: true })) ? 'Confirmé' : 'Annulé'));
+    document.getElementById('demo-load').addEventListener('click', (e) => { e.currentTarget.classList.add('is-loading'); setTimeout(() => e.currentTarget.classList.remove('is-loading'), 1600); });
+  </script>
+</body>
+</html>
