@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Restaurant Platform — Admin</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header>
+    <a href="/dashboard.html" class="brand">Restaurant Platform</a>
+    <nav>
+      <a href="#" id="logoutBtn" style="color:#9ca3af;">Sign out</a>
+    </nav>
+  </header>
+  <main>
+    <h1 class="page-title">Platform Administration</h1>
+
+    <div class="card">
+      <div class="card-title">All Restaurants</div>
+      <div id="restaurantsContainer"></div>
+    </div>
+
+    <p id="error" style="color:#dc2626; font-size:0.9rem; margin-top:1rem; display:none;"></p>
+  </main>
+  <div id="toast"></div>
+  <script type="module" src="/js/admin/platform.js"></script>
+</body>
+</html>

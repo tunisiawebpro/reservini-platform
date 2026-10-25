@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Demo Cafe A — Menu</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/customer.css">
+</head>
+<body>
+  <header>
+    <a href="/" class="brand">Restaurant Platform</a>
+    <nav>
+      <a href="/cart.html" class="btn btn-primary btn-small" id="cartLink">Cart <span id="cartCount">0</span></a>
+    </nav>
+  </header>
+  <main>
+    <div id="restaurantHeader"></div>
+    <div id="menuContainer" class="menu-grid"></div>
+  </main>
+
+  <!-- Cart drawer -->
+  <div id="cartDrawer" class="cart-drawer hidden">
+    <div class="cart-drawer-header">
+      <h2>Your Cart</h2>
+      <button class="btn btn-danger btn-small" id="closeCart">Close</button>
+    </div>
+    <div id="cartItems" class="cart-items"></div>
+    <div class="cart-drawer-footer">
+      <div>Total: <span id="cartTotal">0.000</span></div>
+      <button class="btn btn-primary" id="checkoutBtn" disabled>Checkout</button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+  <script type="module" src="/js/customer/menu.js"></script>
+</body>
+</html>

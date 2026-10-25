@@ -33,16 +33,35 @@
     const container = document.getElementById('restaurants');
     const error = document.getElementById('error');
 
+    // Check if the user is a platform admin
+    try {
+      const me = await api.get('/auth/me');
+      if (me.user?.isPlatformAdmin) {
+        container.innerHTML = `
+          <div class="restaurant-card">
+            <div class="restaurant-info">
+              <h3>Platform Administration</h3>
+              <p>Manage all restaurants on the platform</p>
+            </div>
+            <a href="/admin/platform.html" class="btn btn-primary">Go to Admin</a>
+          </div>
+        `;
+      }
+    } catch {
+      // Not authenticated or error, fall through to regular restaurant list
+    }
+
     try {
       const data = await myRestaurants();
       const restaurants = data.restaurants || [];
-      if (!restaurants.length) {
+      if (!restaurants.length && !container.innerHTML.includes('Platform Administration')) {
         container.innerHTML = '<div class="empty-state">No restaurants found. Ask an owner to invite you.</div>';
-      } else {
-        container.innerHTML = restaurants.map((r) => `
+      } else if (restaurants.length) {
+        const existing = container.innerHTML;
+        container.innerHTML = existing + restaurants.map((r) => `
           <div class="restaurant-card">
             <div class="restaurant-info">
-              <h3>${r.name}</h3>
+              <h3>${escapeHtml(r.name)}</h3>
               <p>Slug: ${r.slug} &nbsp;•&nbsp; Role: ${r.role}</p>
             </div>
             <a href="/orders.html?slug=${encodeURIComponent(r.slug)}" class="btn btn-primary">Open orders</a>
@@ -53,6 +72,12 @@
       error.textContent = err.message || 'Failed to load restaurants.';
       error.style.display = 'block';
       showToast(err.message || 'Failed to load restaurants', 'error');
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text ?? '';
+      return div.innerHTML;
     }
   </script>
 </body>
