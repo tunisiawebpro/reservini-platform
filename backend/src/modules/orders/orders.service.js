@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { pool } from '../../db/pool.js';
+import { orderEvents } from '../../events/orderEvents.js';
 import { AppError } from '../../utils/AppError.js';
 import { fail, isUuid } from '../../utils/validate.js';
 import { notFoundError } from '../../utils/http.js';
@@ -167,6 +168,11 @@ export async function createOrder(slug, idemKey, input) {
       }
       const order = await getOrderView(client, existing.rows[0].order_id);
       await client.query('commit');
+      orderEvents.emit('order_created', {
+        restaurantId: rid,
+        order,
+        timestamp: new Date().toISOString(),
+      });
       return { order, replayed: true };
     }
 
@@ -339,7 +345,11 @@ export async function createOrder(slug, idemKey, input) {
     );
 
     await client.query('commit');
-    // Real-time events will be published here, after the commit (Phase 8).
+    orderEvents.emit('order_created', {
+      restaurantId: rid,
+      order: await getOrderView(client, orderId),
+      timestamp: new Date().toISOString(),
+    });
     return { order: await getOrderView(client, orderId), replayed: false };
   } catch (err) {
     await client.query('rollback').catch(() => {});

@@ -1,24 +1,18 @@
 {
   "name": "backend",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "directories": {
-    "test": "tests"
-  },
+  "description": "Multi-tenant ordering API for restaurants and cafes",
   "scripts": {
-    "test": "node --env-file=.env.test --test \"tests/*.test.js\"",
-    "test:watch": "node --env-file=.env.test --test --watch \"tests/*.test.js\"",
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "migrate": "node src/db/migrate.js",
-    "seed": "node src/db/seed.js",
     "migrate:test": "node --env-file=.env.test src/db/migrate.js",
-    "pretest": "npm run migrate:test",
+    "seed": "node src/db/seed.js",
+    "pretest": "npm run migrate:test && node --env-file=.env.test scripts/check-schema.mjs",
+    "test": "node --env-file=.env.test --test --test-concurrency=1 \"tests/*.test.js\"",
     "lint": "eslint .",
-    "lint:fix": "eslint . --fix",
-    "format": "prettier --write \"src/**/*.js\" \"tests/**/*.js\" \"scripts/**/*.mjs\"",
-    "format:check": "prettier --check \"src/**/*.js\" \"tests/**/*.js\" \"scripts/**/*.mjs\"",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "check": "npm run lint && npm run format:check && npm test"
   },
   "keywords": [],
@@ -41,7 +35,7 @@
     "globals": "^17.13.0",
     "prettier": "^3.9.10"
   },
-  "allowScripts": {
-    "argon2@0.45.1": true
+  "engines": {
+    "node": ">=22"
   }
 }

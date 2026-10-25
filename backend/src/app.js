@@ -14,7 +14,9 @@ import { optionsRouter } from './modules/menu/options.routes.js';
 import { publicRouter } from './modules/public/public.routes.js';
 import { publicOrdersRouter } from './modules/orders/orders.public.routes.js';
 import { staffOrdersRouter } from './modules/orders/orders.staff.routes.js';
+import { ordersStreamRouter } from './modules/orders/orders.stream.routes.js';
 import { settingsRouter } from './modules/settings/settings.routes.js';
+import { adminRouter } from './modules/admin/admin.routes.js';
 import { checkConnection } from './db/pool.js';
 
 export function createApp(options = {}) {
@@ -26,7 +28,13 @@ export function createApp(options = {}) {
 
   // Serve the frontend from the same origin as the API so that HttpOnly
   // session cookies work without CORS. The frontend lives in frontend/public.
-  const frontendDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'frontend', 'public');
+  const frontendDir = path.join(
+    path.dirname(fileURLToPath(import.meta.url)),
+    '..',
+    '..',
+    'frontend',
+    'public'
+  );
   app.use(express.static(frontendDir));
 
   app.use(
@@ -68,7 +76,9 @@ export function createApp(options = {}) {
   app.use('/api/v1', menuRouter());
   app.use('/api/v1', optionsRouter());
   app.use('/api/v1', staffOrdersRouter());
+  app.use('/api/v1', ordersStreamRouter());
   app.use('/api/v1', settingsRouter());
+  app.use('/api/v1', adminRouter());
 
   app.use(notFound);
   app.use(errorHandler);

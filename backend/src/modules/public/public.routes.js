@@ -9,7 +9,14 @@ export function publicRouter() {
     '/restaurants/:slug/menu',
     handler(async (req, res) => {
       const found = await pool.query(
-        `select id, slug, name from restaurants where slug = $1 and status = 'active'`,
+        `select r.id, r.slug, r.name, r.business_type as "businessType",
+                s.currency, s.locale, s.dine_in_enabled as "dineInEnabled",
+                s.takeaway_enabled as "takeawayEnabled", s.accepting_orders as "acceptingOrders",
+                s.tagline, s.logo_url as "logoUrl", s.cover_url as "coverUrl",
+                s.review_url as "reviewUrl", s.brand_color as "brandColor", s.phone, s.address
+           from restaurants r
+           left join restaurant_settings s on s.restaurant_id = r.id
+          where r.slug = $1 and r.status = 'active'`,
         [req.params.slug]
       );
       const restaurant = found.rows[0];
@@ -61,7 +68,8 @@ export function publicRouter() {
         }))
         .filter((c) => c.products.length > 0);
 
-      res.json({ restaurant: { slug: restaurant.slug, name: restaurant.name }, categories });
+      const { id: _id, ...info } = restaurant;
+      res.json({ restaurant: info, categories });
     })
   );
 

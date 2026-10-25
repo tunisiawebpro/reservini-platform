@@ -1,0 +1,120 @@
+import { Router } from 'express';
+import { pool } from '../../db/pool.js';
+import { requireAuth } from '../../middleware/auth.js';
+import { handler } from '../../utils/http.js';
+import { AppError } from '../../utils/AppError.js';
+import { isUuid } from '../../utils/validate.js';
+
+const BUSINESS_TYPES = ['restaurant', 'cafe', 'lounge', 'snack', 'bakery', 'other'];
+const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+// Platform admin middleware — checks isPlatformAdmin on the session user.
+// Platform admins are not members of any specific restaurant, so the
+// tenant-based requireRole middleware does not apply to them.
+export function requirePlatformAdmin(req, res, next) {
+  if (!req.user) return next(new AppError(401, 'unauthenticated', 'Authentication required'));
+  if (!req.user.is_platform_admin) {
+    return next(new AppError(403, 'forbidden', 'Platform admin access required'));
+  }
+  next();
+}
+
+export function adminRouter() {
+  const router = Router();
+
+  // List all restaurants (platform admin only)
+  router.get(
+    '/admin/restaurants',
+    requireAuth,
+    requirePlatformAdmin,
+    handler(async (req, res) => {
+      const found = await pool.query(
+        `select r.id, r.slug, r.name, r.status, r.business_type, r.created_at,
+                count(m.id) as member_count
+         from restaurants r
+         left join restaurant_members m on m.restaurant_id = r.id and m.active
+         group by r.id, r.slug, r.name, r.status, r.business_type, r.created_at
+         order by r.name`
+      );
+      res.json({ restaurants: found.rows });
+    })
+  );
+
+  // Create a venue in onboarding status (platform admin only)
+  router.post(
+    '/admin/restaurants',
+    requireAuth,
+    requirePlatformAdmin,
+    handler(async (req, res) => {
+      const { name, slug, businessType = 'restaurant' } = req.body ?? {};
+      if (typeof name !== 'string' || name.trim().length < 1 || name.trim().length > 120) {
+        throw new AppError(400, 'validation_error', 'name must be 1-120 characters');
+      }
+      if (typeof slug !== 'string' || slug.length < 2 || slug.length > 60 || !SLUG_RE.test(slug)) {
+        throw new AppError(
+          400,
+          'validation_error',
+          'slug must be 2-60 lowercase letters, digits and dashes'
+        );
+      }
+      if (!BUSINESS_TYPES.includes(businessType)) {
+        throw new AppError(
+          400,
+          'validation_error',
+          `businessType must be one of ${BUSINESS_TYPES.join(', ')}`
+        );
+      }
+      try {
+        const r = await pool.query(
+          `insert into restaurants (slug, name, business_type) values ($1, $2, $3)
+           returning id, slug, name, status, business_type`,
+          [slug, name.trim(), businessType]
+        );
+        res.status(201).json({ restaurant: r.rows[0] });
+      } catch (err) {
+        if (err.code === '23505') throw new AppError(409, 'conflict', 'This slug is already used');
+        throw err;
+      }
+    })
+  );
+
+  // Get restaurant details (platform admin only)
+  router.get(
+    '/admin/restaurants/:id',
+    requireAuth,
+    requirePlatformAdmin,
+    handler(async (req, res) => {
+      if (!isUuid(req.params.id)) throw new AppError(404, 'not_found', 'Restaurant not found');
+      const found = await pool.query(
+        `select r.id, r.slug, r.name, r.status, r.business_type, r.created_at
+         from restaurants r
+         where r.id = $1`,
+        [req.params.id]
+      );
+      if (!found.rows[0]) throw new AppError(404, 'not_found', 'Restaurant not found');
+      res.json({ restaurant: found.rows[0] });
+    })
+  );
+
+  // Update restaurant status (platform admin only)
+  router.patch(
+    '/admin/restaurants/:id',
+    requireAuth,
+    requirePlatformAdmin,
+    handler(async (req, res) => {
+      if (!isUuid(req.params.id)) throw new AppError(404, 'not_found', 'Restaurant not found');
+      const { status } = req.body ?? {};
+      if (!['onboarding', 'active', 'suspended'].includes(status)) {
+        throw new AppError(400, 'validation_error', 'Invalid status');
+      }
+      const updated = await pool.query(
+        `update restaurants set status = $1 where id = $2 returning id, slug, name, status`,
+        [status, req.params.id]
+      );
+      if (!updated.rows[0]) throw new AppError(404, 'not_found', 'Restaurant not found');
+      res.json({ restaurant: updated.rows[0] });
+    })
+  );
+
+  return router;
+}

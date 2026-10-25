@@ -14,6 +14,8 @@ const SETTINGS_COLS = `currency, timezone, locale,
        accepting_orders as "acceptingOrders",
        service_charge_rate::text as "serviceChargeRate",
        tax_rate::text as "taxRate",
+       tagline, logo_url as "logoUrl", cover_url as "coverUrl",
+       review_url as "reviewUrl", brand_color as "brandColor", phone, address,
        updated_at as "updatedAt"`;
 
 export async function readSettings(restaurantId) {
@@ -67,6 +69,25 @@ function optionalRate(body, key) {
   return t;
 }
 
+// Optional text that may be cleared by sending null or an empty string.
+function nullableText(body, key, { max, pattern, patternMessage }) {
+  const v = body[key];
+  if (v === undefined) return undefined;
+  if (v === null) return null;
+  if (typeof v !== 'string') fail(`${key} must be a string or null`);
+  const t = v.trim();
+  if (t === '') return null;
+  if (t.length > max) fail(`${key} must be at most ${max} characters`);
+  if (pattern && !pattern.test(t)) fail(patternMessage);
+  return t;
+}
+
+const httpsUrl = (key) => ({
+  max: 500,
+  pattern: /^https:\/\/[^\s<>"']+$/i,
+  patternMessage: `${key} must be a valid https:// URL`,
+});
+
 export function parseSettingsPatch(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     fail('Request body must be a JSON object');
@@ -97,6 +118,21 @@ export function parseSettingsPatch(body) {
     acceptingOrders: optionalBool(body, 'acceptingOrders'),
     serviceChargeRate: optionalRate(body, 'serviceChargeRate'),
     taxRate: optionalRate(body, 'taxRate'),
+    tagline: nullableText(body, 'tagline', { max: 140 }),
+    logoUrl: nullableText(body, 'logoUrl', httpsUrl('logoUrl')),
+    coverUrl: nullableText(body, 'coverUrl', httpsUrl('coverUrl')),
+    reviewUrl: nullableText(body, 'reviewUrl', httpsUrl('reviewUrl')),
+    brandColor: nullableText(body, 'brandColor', {
+      max: 7,
+      pattern: /^#[0-9a-fA-F]{6}$/,
+      patternMessage: 'brandColor must look like #1A73E8',
+    }),
+    phone: nullableText(body, 'phone', {
+      max: 30,
+      pattern: /^[0-9+()\-\s.]{6,30}$/,
+      patternMessage: 'phone is not valid',
+    }),
+    address: nullableText(body, 'address', { max: 200 }),
   };
 
   const entries = Object.entries(patch).filter(([, v]) => v !== undefined);
@@ -114,6 +150,13 @@ const COLUMN_BY_FIELD = Object.freeze({
   acceptingOrders: 'accepting_orders',
   serviceChargeRate: 'service_charge_rate',
   taxRate: 'tax_rate',
+  tagline: 'tagline',
+  logoUrl: 'logo_url',
+  coverUrl: 'cover_url',
+  reviewUrl: 'review_url',
+  brandColor: 'brand_color',
+  phone: 'phone',
+  address: 'address',
 });
 
 export async function writeSettings(restaurantId, patch) {

@@ -1,4 +1,5 @@
 import { pool } from '../../db/pool.js';
+import { orderEvents } from '../../events/orderEvents.js';
 import { AppError } from '../../utils/AppError.js';
 import { notFoundError } from '../../utils/http.js';
 import { ACTIONS, ORDER_STATUSES, PAYMENT_METHODS, TERMINAL_STATUSES } from './order-status.js';
@@ -215,7 +216,13 @@ export async function transitionOrder({ restaurantId, orderId, action, actorUser
     );
 
     await client.query('commit');
-    return { order: await getStaffOrderView(pool, orderId), from: order.status, to: spec.to };
+    const updatedOrder = await getStaffOrderView(pool, orderId);
+    orderEvents.emit('order_updated', {
+      restaurantId,
+      order: updatedOrder,
+      timestamp: new Date().toISOString(),
+    });
+    return { order: updatedOrder, from: order.status, to: spec.to };
   } catch (err) {
     await client.query('rollback').catch(() => {});
     throw err;
@@ -293,7 +300,13 @@ export async function recordPayment({ restaurantId, orderId, method, amount, not
     );
 
     await client.query('commit');
-    return await getStaffOrderView(pool, orderId);
+    const updatedOrder = await getStaffOrderView(pool, orderId);
+    orderEvents.emit('order_updated', {
+      restaurantId,
+      order: updatedOrder,
+      timestamp: new Date().toISOString(),
+    });
+    return updatedOrder;
   } catch (err) {
     await client.query('rollback').catch(() => {});
     throw err;
@@ -328,7 +341,13 @@ export async function voidPayment({ restaurantId, orderId, note, actorUserId }) 
     );
 
     await client.query('commit');
-    return await getStaffOrderView(pool, orderId);
+    const updatedOrder = await getStaffOrderView(pool, orderId);
+    orderEvents.emit('order_updated', {
+      restaurantId,
+      order: updatedOrder,
+      timestamp: new Date().toISOString(),
+    });
+    return updatedOrder;
   } catch (err) {
     await client.query('rollback').catch(() => {});
     throw err;

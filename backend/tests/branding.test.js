@@ -1,0 +1,219 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import { createApp } from '../src/app.js';
+import { pool } from '../src/db/pool.js';
+import { hashPassword } from '../src/utils/password.js';
+
+const rand = crypto.randomBytes(4).toString('hex');
+const password = 'branding-test-password';
+const created = { users: [], restaurants: [] };
+const slug = {};
+const cookie = {};
+let server;
+let base;
+
+async function addUser(label, admin = false) {
+  const r = await pool.query(
+    `insert into users (email, password_hash, full_name, is_platform_admin)
+     values ($1, $2, $3, $4) returning id, email`,
+    [`${label}-${rand}@example.com`, await hashPassword(password), `User ${label}`, admin]
+  );
+  created.users.push(r.rows[0].id);
+  return r.rows[0];
+}
+
+async function addRestaurant(label, status = 'active', type = 'cafe') {
+  const s = `brand-${label}-${rand}`;
+  const r = await pool.query(
+    `insert into restaurants (slug, name, status, business_type) values ($1, $2, $3, $4) returning id`,
+    [s, `Venue ${label}`, status, type]
+  );
+  created.restaurants.push(r.rows[0].id);
+  slug[label] = s;
+  return r.rows[0].id;
+}
+
+const addMember = (rid, uid, role) =>
+  pool.query(`insert into restaurant_members (restaurant_id, user_id, role) values ($1, $2, $3)`, [
+    rid,
+    uid,
+    role,
+  ]);
+
+async function login(user) {
+  const res = await fetch(`${base}/api/v1/auth/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email: user.email, password }),
+  });
+  assert.equal(res.status, 200);
+  return res.headers.getSetCookie()[0].split(';')[0];
+}
+
+const api = (method, path, c, body) =>
+  fetch(`${base}/api/v1${path}`, {
+    method,
+    headers: { 'content-type': 'application/json', ...(c ? { cookie: c } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+
+before(async () => {
+  server = createApp().listen(0);
+  base = `http://localhost:${server.address().port}`;
+  const a = await addRestaurant('a');
+  const b = await addRestaurant('b', 'active', 'restaurant');
+  const owner = await addUser('owner-a');
+  const staff = await addUser('staff-a');
+  const ownerB = await addUser('owner-b');
+  const admin = await addUser('admin', true);
+  await addMember(a, owner.id, 'owner');
+  await addMember(a, staff.id, 'staff');
+  await addMember(b, ownerB.id, 'owner');
+  cookie.owner = await login(owner);
+  cookie.staff = await login(staff);
+  cookie.ownerB = await login(ownerB);
+  cookie.admin = await login(admin);
+});
+
+after(async () => {
+  const ids = [...created.restaurants];
+  const extra = await pool.query(`select id from restaurants where slug like $1`, [
+    `brand-new-${rand}%`,
+  ]);
+  ids.push(...extra.rows.map((r) => r.id));
+  await pool.query('delete from restaurant_members where restaurant_id = any($1::uuid[])', [ids]);
+  await pool.query('delete from restaurant_settings where restaurant_id = any($1::uuid[])', [ids]);
+  await pool.query('delete from restaurants where id = any($1::uuid[])', [ids]);
+  await pool.query('delete from users where id = any($1::uuid[])', [created.users]);
+  server.close();
+  await pool.end();
+});
+
+test('venue type defaults to restaurant and rejects unknown values', async () => {
+  const r = await pool.query(
+    `insert into restaurants (slug, name) values ($1, 'X') returning id, business_type`,
+    [`brand-new-${rand}-d`]
+  );
+  assert.equal(r.rows[0].business_type, 'restaurant');
+  await assert.rejects(
+    pool.query(`update restaurants set business_type = 'spaceship' where id = $1`, [r.rows[0].id]),
+    (e) => e.code === '23514'
+  );
+});
+
+test('owner saves branding and can clear a field with null', async () => {
+  const body = {
+    tagline: 'Best coffee in Sousse',
+    brandColor: '#1A73E8',
+    logoUrl: 'https://cdn.example.com/logo.png',
+    coverUrl: 'https://cdn.example.com/cover.jpg',
+    reviewUrl: 'https://g.page/r/example',
+    phone: '+216 20 123 456',
+    address: 'Corniche, Sousse',
+  };
+  const res = await api('PATCH', `/restaurants/${slug.a}/settings`, cookie.owner, body);
+  assert.equal(res.status, 200);
+  const { settings } = await res.json();
+  assert.equal(settings.tagline, body.tagline);
+  assert.equal(settings.brandColor, '#1A73E8');
+  assert.equal(settings.logoUrl, body.logoUrl);
+  const cleared = await api('PATCH', `/restaurants/${slug.a}/settings`, cookie.owner, {
+    tagline: null,
+    phone: '',
+  });
+  const after = (await cleared.json()).settings;
+  assert.equal(after.tagline, null);
+  assert.equal(after.phone, null);
+  assert.equal(after.brandColor, '#1A73E8');
+});
+
+test('unsafe or malformed branding values are rejected', async () => {
+  const bad = [
+    { logoUrl: 'http://cdn.example.com/logo.png' },
+    { logoUrl: 'javascript:alert(1)' },
+    { coverUrl: 'https://x.com/a b' },
+    { reviewUrl: 'https://x.com/"><script>' },
+    { brandColor: 'red' },
+    { brandColor: '#12345' },
+    { tagline: 'x'.repeat(141) },
+    { phone: 'call me maybe' },
+    { address: 'x'.repeat(201) },
+    { tagline: 42 },
+  ];
+  for (const body of bad) {
+    const res = await api('PATCH', `/restaurants/${slug.a}/settings`, cookie.owner, body);
+    assert.equal(res.status, 400, JSON.stringify(body));
+  }
+});
+
+test('staff reads settings but cannot change branding; other tenant gets 404', async () => {
+  assert.equal((await api('GET', `/restaurants/${slug.a}/settings`, cookie.staff)).status, 200);
+  assert.equal(
+    (await api('PATCH', `/restaurants/${slug.a}/settings`, cookie.staff, { tagline: 'x' })).status,
+    403
+  );
+  assert.equal(
+    (await api('PATCH', `/restaurants/${slug.a}/settings`, cookie.ownerB, { tagline: 'x' })).status,
+    404
+  );
+});
+
+test('public menu exposes type and branding but no internal ids', async () => {
+  const res = await fetch(`${base}/api/v1/public/restaurants/${slug.a}/menu`);
+  assert.equal(res.status, 200);
+  const text = await res.text();
+  const { restaurant } = JSON.parse(text);
+  assert.equal(restaurant.businessType, 'cafe');
+  assert.equal(restaurant.brandColor, '#1A73E8');
+  assert.equal(restaurant.currency, 'TND');
+  assert.equal(restaurant.acceptingOrders, true);
+  assert.equal('id' in restaurant, false);
+  const rid = (await pool.query('select id from restaurants where slug = $1', [slug.a])).rows[0].id;
+  assert.equal(text.includes(rid), false);
+});
+
+test('platform admin creates a venue; others cannot; duplicates and bad input fail', async () => {
+  const s = `brand-new-${rand}-c1`;
+  const make = (c, body) => api('POST', '/admin/restaurants', c, body);
+  assert.equal((await make(null, { name: 'N', slug: s })).status, 401);
+  assert.equal((await make(cookie.owner, { name: 'N', slug: s })).status, 403);
+  const ok = await make(cookie.admin, { name: ' Cafe Nouveau ', slug: s, businessType: 'cafe' });
+  assert.equal(ok.status, 201);
+  const { restaurant } = await ok.json();
+  assert.equal(restaurant.status, 'onboarding');
+  assert.equal(restaurant.business_type, 'cafe');
+  assert.equal(restaurant.name, 'Cafe Nouveau');
+  const settings = await pool.query('select 1 from restaurant_settings where restaurant_id = $1', [
+    restaurant.id,
+  ]);
+  assert.equal(settings.rowCount, 1);
+  assert.equal((await make(cookie.admin, { name: 'N', slug: s })).status, 409);
+  for (const body of [
+    { slug: s },
+    { name: 'N', slug: 'Bad Slug' },
+    { name: 'N', slug: 'a' },
+    { name: 'N', slug: `${s}-x`, businessType: 'bank' },
+  ]) {
+    assert.equal((await make(cookie.admin, body)).status, 400, JSON.stringify(body));
+  }
+  const pub = await fetch(`${base}/api/v1/public/restaurants/${s}/menu`);
+  assert.equal(pub.status, 404);
+  assert.equal(
+    (await api('PATCH', `/admin/restaurants/${restaurant.id}`, cookie.admin, { status: 'active' }))
+      .status,
+    200
+  );
+});
+
+test('platform admin ids are validated and the list shows venue type', async () => {
+  assert.equal((await api('GET', '/admin/restaurants/not-a-uuid', cookie.admin)).status, 404);
+  assert.equal(
+    (await api('PATCH', '/admin/restaurants/not-a-uuid', cookie.admin, { status: 'active' }))
+      .status,
+    404
+  );
+  const list = await (await api('GET', '/admin/restaurants', cookie.admin)).json();
+  const mine = list.restaurants.find((r) => r.slug === slug.a);
+  assert.equal(mine.business_type, 'cafe');
+});
