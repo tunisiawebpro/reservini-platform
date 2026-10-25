@@ -1,6 +1,7 @@
 // Customer order page — checkout and place order.
 import { api } from '/js/core/api.js';
-import { formatMoney, showToast, escapeHtml } from '/js/core/ui.js';
+import { showToast, escapeHtml } from '/js/core/ui.js';
+import { formatMoney, lineTotal } from '/js/core/money.js';
 
 const orderTypeRadios = document.querySelectorAll('input[name="orderType"]');
 const tableTokenGroup = document.getElementById('tableTokenGroup');
@@ -27,8 +28,7 @@ restaurantNameEl.textContent = `Ordering at ${slug}`;
 // Render cart summary
 let grandTotal = 0n;
 cartItemsList.innerHTML = cart.map((c) => {
-  const optionsDelta = c.options.reduce((sum, o) => sum + BigInt(o.priceDelta || 0), 0n);
-  const itemTotal = (BigInt(c.price) + optionsDelta) * BigInt(c.quantity);
+  const itemTotal = lineTotal(c);
   grandTotal += itemTotal;
   const optText = c.options.length ? ` (${c.options.map((o) => `${escapeHtml(o.optionName)}`).join(', ')})` : '';
   return `<div style="display:flex; justify-content:space-between; gap:0.5rem; margin-bottom:0.25rem; font-size:0.9rem;">
@@ -44,7 +44,14 @@ orderTypeRadios.forEach((radio) => {
     tableTokenGroup.style.display = radio.value === 'dine_in' ? 'block' : 'none';
   });
 });
-tableTokenGroup.style.display = 'none'; // default takeaway? Actually dine_in is checked
+const savedTable = sessionStorage.getItem('tableToken');
+if (savedTable) {
+  tableTokenInput.value = savedTable;
+  const dineIn = document.querySelector('input[name="orderType"][value="dine_in"]');
+  if (dineIn) dineIn.checked = true;
+}
+const wantsDineIn = document.querySelector('input[name="orderType"]:checked')?.value === 'dine_in';
+tableTokenGroup.style.display = wantsDineIn && !savedTable ? 'block' : 'none';
 
 placeOrderBtn.addEventListener('click', async () => {
   errorEl.style.display = 'none';
@@ -101,7 +108,7 @@ placeOrderBtn.addEventListener('click', async () => {
 
     sessionStorage.removeItem('cart');
     sessionStorage.removeItem('restaurantSlug');
-    window.location.href = `/customer/track.html?token=${encodeURIComponent(data.order.public_token)}`;
+    window.location.href = `/customer/track.html?token=${encodeURIComponent(data.order.publicToken)}`;
   } catch (err) {
     errorEl.textContent = err.message || 'Failed to place order. Please try again.';
     errorEl.style.display = 'block';

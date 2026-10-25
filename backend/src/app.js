@@ -36,6 +36,13 @@ export function createApp(options = {}) {
     'frontend',
     'public'
   );
+  // Short link printed on QR codes and NFC cards: /r/:slug?table=:token
+  app.get('/r/:slug', (req, res) => {
+    const q = new URLSearchParams({ slug: req.params.slug });
+    if (typeof req.query.table === 'string' && req.query.table.length <= 100)
+      q.set('table', req.query.table);
+    res.redirect(302, `/customer/menu.html?${q}`);
+  });
   app.use(express.static(frontendDir));
 
   app.use(

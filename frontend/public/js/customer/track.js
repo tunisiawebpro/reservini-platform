@@ -1,111 +1,46 @@
-// Customer order tracking page.
-import { api } from '/js/core/api.js';
-import { statusBadge, formatMoney, formatDate, escapeHtml, showToast } from '/js/core/ui.js';
+// Order tracking: polls the public order endpoint until the order reaches a final status.
+import { initLocale, setLocale, getLocale, t } from '/js/core/i18n.js';
+import { enableRipples } from '/js/core/motion.js';
+import { escapeHtml } from '/js/core/ui.js';
+import { formatMoney, toMillimes } from '/js/core/money.js';
 
-const params = new URLSearchParams(location.search);
-const token = params.get('token') || '';
+const token = new URLSearchParams(location.search).get('token') || '';
+const FLOW = ['pending', 'accepted', 'preparing', 'ready', 'completed'];
+const FINAL = new Set(['completed', 'rejected', 'cancelled']);
+const BADGE = { pending: 'pending', accepted: 'info', preparing: 'info', ready: 'ok', completed: 'ok', rejected: 'bad', cancelled: 'bad' };
+let order = null;
+let timer = null;
 
-const trackContainer = document.getElementById('trackContainer');
+const money = (v) => formatMoney(toMillimes(v), order.currency, getLocale());
 
-const STATUS_STEPS = ['pending', 'accepted', 'preparing', 'ready', 'completed'];
+function render() {
+  if (!order) return;
+  document.title = `#${order.orderNumber} — ${order.restaurant.name}`;
+  document.getElementById('venueName').textContent = order.restaurant.name;
+  const idx = FLOW.indexOf(order.status);
+  const steps = idx < 0 ? '' : `<div class="steps">${FLOW.map((s, i) =>
+    `<div class="${i <= idx ? 'done' : ''} ${i === idx && !FINAL.has(s) ? 'now' : ''}"><div class="dot">${i < idx || s === 'completed' && i === idx ? '✓' : i + 1}</div>${escapeHtml(t(`status.${s}`))}</div>`).join('')}</div>`;
+  document.getElementById('track').innerHTML = `<div class="card stack">
+    <div class="row" style="justify-content:space-between"><span class="muted">${order.tableLabel ? `Table ${escapeHtml(order.tableLabel)}` : escapeHtml(order.orderType)}</span>
+      <span class="badge badge-${BADGE[order.status] ?? 'info'}">${escapeHtml(t(`status.${order.status}`))}</span></div>
+    <div class="big">#${order.orderNumber}</div>${steps}
+    ${order.items.map((i) => `<div class="row" style="justify-content:space-between"><span>${i.quantity} × ${escapeHtml(i.name)}${i.options.length ? ` <span class="muted">(${i.options.map((o) => escapeHtml(o.name)).join(', ')})</span>` : ''}</span><span>${money(i.lineTotal)}</span></div>`).join('')}
+    <div class="row" style="justify-content:space-between"><strong>${escapeHtml(t('cart.total'))}</strong><strong>${money(order.total)}</strong></div></div>`;
+}
 
-async function loadOrder() {
-  if (!token) {
-    trackContainer.innerHTML = '<div class="empty-state">No order token provided.</div>';
-    return;
-  }
-
+async function refresh() {
   try {
-    const data = await api.get(`/public/orders/${encodeURIComponent(token)}`);
-    const o = data.order;
-    if (!o) {
-      trackContainer.innerHTML = '<div class="empty-state">Order not found.</div>';
-      return;
-    }
-
-    const currentIndex = STATUS_STEPS.indexOf(o.status);
-    const progressPct = currentIndex >= 0 ? ((currentIndex) / (STATUS_STEPS.length - 1)) * 100 : 0;
-
-    trackContainer.innerHTML = `
-      <div style="text-align:center; margin-bottom:2rem;">
-        <div class="badge badge-${o.status}" style="font-size:1.1rem; padding:0.5rem 1rem;">Order #${o.order_number}</div>
-        <div style="font-size:1.5rem; font-weight:700; margin-top:0.5rem;">${escapeHtml(o.restaurant_name || 'Restaurant')}</div>
-        <div style="font-size:0.9rem; color:#6b7280;">${o.order_type === 'dine_in' ? 'Dine In · ' + (o.table_label || 'Table') : 'Takeaway'}</div>
-      </div>
-
-      <div class="card">
-        <div class="card-title">Order Progress</div>
-        <div style="position:relative; height:40px; display:flex; align-items:center;">
-          <div style="position:absolute; top:20px; left:0; right:0; height:4px; background:#e5e7eb; border-radius:2px;">
-            <div style="height:100%; background:#2563eb; width:${progressPct}%; border-radius:2px; transition:width 0.5s;"></div>
-          </div>
-          <div style="display:flex; justify-content:space-between; width:100%; position:relative; z-index:1;">
-            ${STATUS_STEPS.map((s, i) => `
-              <div style="text-align:center; flex:1;">
-                <div style="width:24px; height:24px; border-radius:50%; border:2px solid ${i <= currentIndex ? '#2563eb' : '#d1d5db'}; background:${i <= currentIndex ? '#2563eb' : '#fff'}; margin:0 auto 0.5rem; display:flex; align-items:center; justify-content:center; font-size:0.75rem; color:#fff; font-weight:700;">
-                  ${i + 1}
-                </div>
-                <div style="font-size:0.75rem; font-weight:600; color:${i <= currentIndex ? '#111827' : '#9ca3af';}">${s.replace(/_/g, ' ')}</div>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-      </div>
-
-      <div class="card" style="margin-top:1rem;">
-        <div class="card-title">Order Details</div>
-        <div style="display:flex; justify-content:space-between; gap:1rem;">
-          <div style="flex:1;">
-            <div style="font-size:0.875rem; color:#6b7280;">Status</div>
-            <div style="font-weight:600;">${statusBadge(o.status)}</div>
-          </div>
-          <div style="flex:1;">
-            <div style="font-size:0.875rem; color:#6b7280;">Payment</div>
-            <div style="font-weight:600;"><span class="badge badge-${o.payment_status}">${o.payment_status}</span></div>
-          </div>
-          <div style="flex:1;">
-            <div style="font-size:0.875rem; color:#6b7280;">Total</div>
-            <div style="font-weight:600; font-variant-numeric: tabular-nums;">${formatMoney(o.total)}</div>
-          </div>
-        </div>
-        <div style="margin-top:1rem; font-size:0.875rem; color:#6b7280;">
-          Placed: ${formatDate(o.created_at)}
-        </div>
-      </div>
-
-      <div class="card" style="margin-top:1rem;">
-        <div class="card-title">Items</div>
-        ${buildItemsHtml(o.items)}
-      </div>
-    `;
-  } catch (err) {
-    trackContainer.innerHTML = '<div class="empty-state">Failed to load order.</div>';
-    showToast(err.message || 'Failed to load order', 'error');
+    const res = await fetch(`/api/v1/public/orders/${encodeURIComponent(token)}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error(String(res.status));
+    order = (await res.json()).order;
+    render();
+    if (FINAL.has(order.status)) return;
+  } catch {
+    if (!order) { document.getElementById('track').innerHTML = `<div class="empty"><span class="icon">😕</span>${escapeHtml(t('menu.unavailable'))}</div>`; return; }
   }
+  timer = setTimeout(refresh, document.hidden ? 15000 : 4000);
 }
 
-function buildItemsHtml(items) {
-  if (!items || !items.length) return '<div class="empty-state">No items.</div>';
-  return `
-    <table>
-      <thead>
-        <tr>
-          <th>Item</th>
-          <th style="text-align:right;">Qty</th>
-          <th style="text-align:right;">Total</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${items.map((i) => `
-          <tr>
-            <td>${escapeHtml(i.name)}</td>
-            <td style="text-align:right;">${i.quantity}</td>
-            <td style="text-align:right;">${formatMoney(i.lineTotal)}</td>
-          </tr>
-        `).join('')}
-      </tbody>
-    </table>
-  `;
-}
-
-loadOrder();
+document.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', () => { setLocale(b.dataset.lang); render(); }));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && order && !FINAL.has(order.status)) { clearTimeout(timer); refresh(); } });
+initLocale(); enableRipples(); refresh();
