@@ -17,6 +17,7 @@ import { staffOrdersRouter } from './modules/orders/orders.staff.routes.js';
 import { ordersStreamRouter } from './modules/orders/orders.stream.routes.js';
 import { settingsRouter } from './modules/settings/settings.routes.js';
 import { adminRouter } from './modules/admin/admin.routes.js';
+import { reportsRouter } from './modules/reports/reports.routes.js';
 import { checkConnection } from './db/pool.js';
 
 export function createApp(options = {}) {
@@ -79,6 +80,7 @@ export function createApp(options = {}) {
   app.use('/api/v1', ordersStreamRouter());
   app.use('/api/v1', settingsRouter());
   app.use('/api/v1', adminRouter());
+  app.use('/api/v1', reportsRouter());
 
   app.use(notFound);
   app.use(errorHandler);
