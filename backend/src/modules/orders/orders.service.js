@@ -168,11 +168,7 @@ export async function createOrder(slug, idemKey, input) {
       }
       const order = await getOrderView(client, existing.rows[0].order_id);
       await client.query('commit');
-      orderEvents.emit('order_created', {
-        restaurantId: rid,
-        order,
-        timestamp: new Date().toISOString(),
-      });
+      // A replay returns the existing order and must not notify the staff again.
       return { order, replayed: true };
     }
 

@@ -1,0 +1,16 @@
+body.kitchen { background: #f3efe9; }
+.kbar { position: sticky; inset-block-start: 0; z-index: 20; background: var(--surface); border-block-end: 1px solid var(--line); padding-block: 10px; }
+.live { font-size: .8rem; font-weight: 700; padding: 4px 12px; border-radius: 999px; background: var(--bad-soft); color: var(--bad); }
+.live.on { background: var(--ok-soft); color: var(--ok); }
+.board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding-block: 16px 48px; align-items: start; }
+@media (max-width: 900px) { .board { grid-template-columns: 1fr; } }
+.col h2 { display: flex; justify-content: space-between; font-size: 1.05rem; } .col h2 .n { background: var(--ink); color: #fff; border-radius: 999px; padding: 0 10px; }
+.col-new h2 .n { background: var(--bad); } .col-ready h2 .n { background: var(--ok); }
+.ticket { padding: 16px; border-inline-start: 6px solid var(--line); display: grid; gap: 8px; margin-block-end: 12px; }
+.ticket.pending { border-inline-start-color: var(--bad); } .ticket.accepted, .ticket.preparing { border-inline-start-color: var(--warn); } .ticket.ready { border-inline-start-color: var(--ok); }
+.ticket.late .age { color: var(--bad); font-weight: 800; }
+.ticket .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; } .ticket .num { font-size: 1.5rem; font-weight: 800; }
+.ticket ul { margin: 0; padding-inline-start: 18px; } .ticket li { font-weight: 600; } .ticket li small { display: block; font-weight: 400; color: var(--ink-2); }
+.ticket .note { background: var(--warn-soft); padding: 6px 10px; border-radius: var(--r-s); font-size: .9rem; }
+.ticket .acts { display: flex; gap: 8px; flex-wrap: wrap; } .ticket .acts .btn { flex: 1; min-block-size: 48px; }
+.ticket.fresh { animation: pop .45s var(--ease); }

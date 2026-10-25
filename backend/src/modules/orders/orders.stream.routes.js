@@ -24,28 +24,23 @@ export function ordersStreamRouter() {
       // Send an initial comment to keep the connection alive and confirm the stream.
       res.write(': connected\n\n');
 
-      const handleEvent = (ev) => {
+      const handlerFor = (type) => (ev) => {
         if (ev.restaurantId !== restaurantId) return;
-        const payload = JSON.stringify({
-          type: ev.type,
-          order: ev.order,
-          timestamp: ev.timestamp,
-        });
-        res.write(`data: ${payload}\n\n`);
+        res.write(
+          `data: ${JSON.stringify({ type, order: ev.order, timestamp: ev.timestamp })}\n\n`
+        );
+      };
+      const onCreated = handlerFor('order_created');
+      const onUpdated = handlerFor('order_updated');
+      orderEvents.on('order_created', onCreated);
+      orderEvents.on('order_updated', onUpdated);
+      const cleanup = () => {
+        orderEvents.off('order_created', onCreated);
+        orderEvents.off('order_updated', onUpdated);
       };
 
-      orderEvents.on('order_created', handleEvent);
-      orderEvents.on('order_updated', handleEvent);
-
-      res.on('close', () => {
-        orderEvents.off('order_created', handleEvent);
-        orderEvents.off('order_updated', handleEvent);
-      });
-
-      res.on('error', () => {
-        orderEvents.off('order_created', handleEvent);
-        orderEvents.off('order_updated', handleEvent);
-      });
+      res.on('close', cleanup);
+      res.on('error', cleanup);
     })
   );
 

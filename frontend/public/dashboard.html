@@ -64,7 +64,7 @@
               <h3>${escapeHtml(r.name)}</h3>
               <p>Slug: ${r.slug} &nbsp;•&nbsp; Role: ${r.role}</p>
             </div>
-            <a href="/orders.html?slug=${encodeURIComponent(r.slug)}" class="btn btn-primary">Open orders</a>
+            <a href="/kitchen.html?slug=${encodeURIComponent(r.slug)}" class="btn btn-primary">Cuisine / commandes</a> <a href="/orders.html?slug=${encodeURIComponent(r.slug)}" class="btn btn-ghost">Open orders</a>
           </div>
         `).join('');
       }

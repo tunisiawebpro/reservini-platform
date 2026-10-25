@@ -83,8 +83,9 @@ export function createApp(options = {}) {
   app.use('/api/v1', membersRouter());
   app.use('/api/v1', menuRouter());
   app.use('/api/v1', optionsRouter());
-  app.use('/api/v1', staffOrdersRouter());
+  // The stream router must come first: "/orders/stream" would otherwise match "/orders/:id".
   app.use('/api/v1', ordersStreamRouter());
+  app.use('/api/v1', staffOrdersRouter());
   app.use('/api/v1', settingsRouter());
   app.use('/api/v1', adminRouter());
   app.use('/api/v1', reportsRouter());
