@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Menu — Administration</title>
+  <link rel="stylesheet" href="/css/ds.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+  <div class="shell">
+    <nav class="side" aria-label="Administration">
+      <strong id="venue" style="padding:6px 14px 16px;font-size:1.1rem"></strong>
+      <a class="on" href="#">Menu</a>
+      <a id="kitchenLink" href="/kitchen.html">Cuisine / commandes</a>
+      <a href="/dashboard.html">← Mes établissements</a>
+    </nav>
+    <main class="page">
+      <div class="row"><h1 style="margin:0;flex:1;font-size:1.8rem">Menu</h1><button class="btn" id="addProduct" hidden>+ Produit</button></div>
+      <div id="notice" class="muted" hidden></div>
+      <div class="split">
+        <div class="stack"><div class="catlist" id="cats"></div><button class="btn btn-soft" id="addCat" hidden>+ Catégorie</button></div>
+        <div class="stack" id="products"><div class="card skeleton" style="block-size:80px"></div></div>
+      </div>
+    </main>
+  </div>
+  <script type="module" src="/js/admin/menu.js"></script>
+</body>
+</html>

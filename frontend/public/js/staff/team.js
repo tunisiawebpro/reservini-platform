@@ -40,7 +40,7 @@ function renderRoster(members) {
       </div>
       <div class="member-actions">
         ${m.active !== false ? `
-          <button class="btn btn-danger btn-small" onclick="deactivateMember('${m.membershipId || m.id}')">Deactivate</button>
+          <button class="btn btn-danger btn-small" data-call="deactivateMember" data-arg="${m.membershipId || m.id}">Deactivate</button>
         ` : ''}
       </div>
     </div>
@@ -58,7 +58,7 @@ function renderInvitations(invites) {
         <div style="font-weight:600;">${escapeHtml(inv.email)}</div>
         <div style="font-size:0.85rem; color:#6b7280;">Role: ${inv.role || '—'} · Created ${formatDate(inv.created_at)}</div>
       </div>
-      <button class="btn btn-danger btn-small" onclick="revokeInvitation('${inv.id}')">Revoke</button>
+      <button class="btn btn-danger btn-small" data-call="revokeInvitation" data-arg="${inv.id}">Revoke</button>
     </div>
   `).join('');
 }
@@ -120,3 +120,8 @@ function formatDate(iso) {
 }
 
 loadTeam();
+
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-call]');
+  if (el) window[el.dataset.call](el.dataset.arg);
+});

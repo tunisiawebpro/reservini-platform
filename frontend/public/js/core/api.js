@@ -14,7 +14,8 @@ async function request(path, options = {}) {
     ...options,
   });
 
-  if (res.status === 401) {
+  // A 401 from the login call itself means wrong credentials: show the error instead of reloading.
+  if (res.status === 401 && path !== '/auth/login') {
     // Session expired or missing. Redirect to login.
     window.location.href = '/index.html';
     throw new Error('unauthenticated');
