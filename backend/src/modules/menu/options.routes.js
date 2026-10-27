@@ -83,14 +83,17 @@ export function optionsRouter() {
       const name = str(body, 'name', { max: 120 });
       const minSelect = int(body, 'minSelect', { min: 0, max: 50, optional: true }) ?? 0;
       const maxSelect = int(body, 'maxSelect', { min: 1, max: 50, optional: true }) ?? 1;
-      const position = int(body, 'position', { min: 0, max: 10000, optional: true }) ?? 0;
+      const given = int(body, 'position', { min: 0, max: 10000, optional: true }) ?? null;
       if (maxSelect < minSelect) fail('maxSelect must be greater than or equal to minSelect');
       await assertActiveProduct(req.tenant.id, productId);
       const r = await pool.query(
         `insert into product_option_groups
          (restaurant_id, product_id, name, min_select, max_select, position)
-       values ($1, $2, $3, $4, $5, $6) returning ${GROUP_COLS}`,
-        [req.tenant.id, productId, name, minSelect, maxSelect, position]
+       values ($1, $2, $3, $4, $5,
+         coalesce($6::int, (select coalesce(max(position) + 1, 0) from product_option_groups
+                             where restaurant_id = $1 and product_id = $2)))
+       returning ${GROUP_COLS}`,
+        [req.tenant.id, productId, name, minSelect, maxSelect, given]
       );
       res.status(201).json({ group: r.rows[0] });
     })
@@ -158,12 +161,15 @@ export function optionsRouter() {
       const name = str(body, 'name', { max: 120 });
       const priceDelta = money(body, 'priceDelta', { optional: true }) ?? '0';
       const available = bool(body, 'available', { optional: true }) ?? true;
-      const position = int(body, 'position', { min: 0, max: 10000, optional: true }) ?? 0;
+      const given = int(body, 'position', { min: 0, max: 10000, optional: true }) ?? null;
       await assertGroup(req.tenant.id, groupId);
       const r = await pool.query(
         `insert into product_options (restaurant_id, group_id, name, price_delta, available, position)
-       values ($1, $2, $3, $4, $5, $6) returning ${OPTION_COLS}`,
-        [req.tenant.id, groupId, name, priceDelta, available, position]
+       values ($1, $2, $3, $4, $5,
+         coalesce($6::int, (select coalesce(max(position) + 1, 0) from product_options
+                             where restaurant_id = $1 and group_id = $2)))
+       returning ${OPTION_COLS}`,
+        [req.tenant.id, groupId, name, priceDelta, available, given]
       );
       res.status(201).json({ option: r.rows[0] });
     })

@@ -3,6 +3,7 @@ import { api } from '/js/core/api.js';
 import { enableRipples, toast, confirmDialog } from '/js/core/motion.js';
 import { escapeHtml } from '/js/core/ui.js';
 import { formatMoney, toMillimes } from '/js/core/money.js';
+import { MODES, modeOf, ruleText, rulesFromMode } from '/js/admin/optionRules.js';
 
 const slug = new URLSearchParams(location.search).get('slug') || '';
 const base = `/restaurants/${encodeURIComponent(slug)}`;
@@ -71,7 +72,7 @@ function render() {
     ${list.length ? list.map((p) => `<div class="card prod ${p.available ? '' : 'off'}" data-id="${escapeHtml(p.id)}">${p.imageUrl ? `<img class="thumb" src="${escapeHtml(p.imageUrl)}" alt="" loading="lazy">` : '<div class="thumb ph" aria-hidden="true">🍽</div>'}<div><div class="pname"><strong>${escapeHtml(p.name)}</strong></div>${p.description ? `<div class="muted" style="font-size:.9rem">${escapeHtml(p.description)}</div>` : ''}</div>
       <strong>${price(p.price)}</strong>
       <div class="row" style="flex-wrap:nowrap"><label class="switch" title="Disponible"><input type="checkbox" data-act="avail" ${p.available ? 'checked' : ''} ${canEdit ? '' : 'disabled'} aria-label="Disponible"><span></span></label>
-      ${canEdit ? '<button class="btn btn-ghost" style="min-block-size:36px" data-act="edit">Modifier</button><button class="btn btn-ghost" style="min-block-size:36px" data-act="del" aria-label="Archiver">✕</button>' : ''}</div></div>`).join('')
+      ${canEdit ? '<button class="btn btn-ghost" style="min-block-size:36px" data-act="opts">Options</button><button class="btn btn-ghost" style="min-block-size:36px" data-act="edit">Modifier</button><button class="btn btn-ghost" style="min-block-size:36px" data-act="del" aria-label="Archiver">✕</button>' : ''}</div></div>`).join('')
       : '<div class="empty"><span class="icon">☕</span>Aucun produit dans cette catégorie.</div>'}`;
 }
 
@@ -116,6 +117,53 @@ function editProduct(p) {
   });
 }
 
+// Option groups (size, extras...) and their choices, managed in one dialog per product.
+function manageOptions(p) {
+  const dlg = Object.assign(document.createElement('dialog'), { className: 'dlg wide' });
+  let groups = [];
+  const url = (path) => `${base}${path}`;
+  const find = (gid, oid) => { const g = groups.find((x) => x.id === gid); return oid ? [g, g?.options.find((o) => o.id === oid)] : [g]; };
+  const draw = async () => {
+    try { groups = (await api.get(url(`/products/${p.id}/option-groups`))).groups; } catch (err) { toast(err.message, 'bad'); return; }
+    dlg.innerHTML = `<div class="row"><h3 style="margin:0;flex:1"></h3><button class="btn btn-ghost" style="min-block-size:36px" data-oa="close">Fermer</button></div>
+      <p class="muted" style="margin:0">Ex. : une taille obligatoire, des suppléments optionnels. Les clients les voient sur le menu.</p>
+      ${groups.map((g) => `<section class="og" data-g="${escapeHtml(g.id)}"><div class="row"><strong>${escapeHtml(g.name)}</strong><span class="muted">${escapeHtml(ruleText(g))}</span><span style="flex:1"></span>
+        <button class="btn btn-ghost" style="min-block-size:32px" data-oa="edit-g">Modifier</button><button class="btn btn-ghost" style="min-block-size:32px" data-oa="del-g" aria-label="Supprimer le groupe">✕</button></div>
+        ${g.options.map((o) => `<div class="optrow" data-o="${escapeHtml(o.id)}"><span>${escapeHtml(o.name)}</span><span class="muted">${toMillimes(o.priceDelta) ? `+${formatMoney(toMillimes(o.priceDelta), 'TND', 'fr')}` : 'inclus'}</span>
+          <label class="switch" title="Disponible"><input type="checkbox" data-oa="avail" ${o.available ? 'checked' : ''} aria-label="Disponible"><span></span></label>
+          <button class="btn btn-ghost" style="min-block-size:32px" data-oa="edit-o">Modifier</button><button class="btn btn-ghost" style="min-block-size:32px" data-oa="del-o" aria-label="Supprimer">✕</button></div>`).join('') || '<div class="muted" style="padding-block:6px">Aucune option.</div>'}
+        <button class="btn btn-soft" style="min-block-size:36px;margin-block-start:8px" data-oa="add-o">+ Option</button></section>`).join('')}
+      <button class="btn" data-oa="add-g">+ Groupe d’options</button>`;
+    dlg.querySelector('h3').textContent = `Options · ${p.name}`;
+  };
+  const groupFields = [
+    { name: 'name', label: 'Nom du groupe (ex. Taille, Suppléments)' },
+    { name: 'mode', label: 'Type de choix', type: 'select', options: MODES },
+    { name: 'max', label: 'Nombre maximum de choix (choix multiple seulement)', inputmode: 'numeric' },
+  ];
+  const optionFields = [{ name: 'name', label: 'Nom (ex. Grand, Sirop)' }, { name: 'priceDelta', label: 'Supplément de prix (TND, 0 si inclus)', inputmode: 'decimal' }];
+  dlg.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-oa]'); if (!b || b.dataset.oa === 'avail') return;
+    const gid = b.closest('[data-g]')?.dataset.g; const oid = b.closest('[data-o]')?.dataset.o; const act = b.dataset.oa;
+    try {
+      if (act === 'close') dlg.close();
+      else if (act === 'add-g') openForm({ title: 'Nouveau groupe', fields: groupFields, values: { mode: 'single_required', max: '2' }, onSubmit: async (v) => { await api.post(url(`/products/${p.id}/option-groups`), { name: v.name, ...rulesFromMode(v.mode, v.max) }); await draw(); } });
+      else if (act === 'edit-g') { const [g] = find(gid); openForm({ title: 'Modifier le groupe', fields: groupFields, values: { name: g.name, mode: modeOf(g), max: String(g.maxSelect > 1 ? g.maxSelect : 2) }, onSubmit: async (v) => { await api.patch(url(`/option-groups/${gid}`), { name: v.name, ...rulesFromMode(v.mode, v.max) }); await draw(); } }); }
+      else if (act === 'del-g' && await confirmDialog({ title: 'Supprimer ce groupe ?', message: 'Ses options seront supprimées. Les anciennes commandes ne changent pas.', danger: true })) { await api.del(url(`/option-groups/${gid}`)); await draw(); }
+      else if (act === 'add-o') openForm({ title: 'Nouvelle option', fields: optionFields, values: { priceDelta: '0' }, onSubmit: async (v) => { await api.post(url(`/option-groups/${gid}/options`), { name: v.name, priceDelta: v.priceDelta || '0' }); await draw(); } });
+      else if (act === 'edit-o') { const [, o] = find(gid, oid); openForm({ title: 'Modifier l’option', fields: optionFields, values: { name: o.name, priceDelta: o.priceDelta }, onSubmit: async (v) => { await api.patch(url(`/options/${oid}`), { name: v.name, priceDelta: v.priceDelta || '0' }); await draw(); } }); }
+      else if (act === 'del-o' && await confirmDialog({ title: 'Supprimer cette option ?', message: 'Elle disparaît du menu.', danger: true })) { await api.del(url(`/options/${oid}`)); await draw(); }
+    } catch (err) { toast(err.message, 'bad'); }
+  });
+  dlg.addEventListener('change', async (e) => {
+    const box = e.target.closest('[data-oa="avail"]'); if (!box) return;
+    try { await api.patch(url(`/options/${box.closest('[data-o]').dataset.o}`), { available: box.checked }); }
+    catch (err) { box.checked = !box.checked; toast(err.message, 'bad'); }
+  });
+  dlg.addEventListener('close', () => { dlg.remove(); });
+  document.body.append(dlg); dlg.showModal(); draw();
+}
+
 document.addEventListener('click', async (e) => {
   const cat = e.target.closest('[data-cat]');
   if (cat) { selected = cat.dataset.cat; render(); return; }
@@ -123,6 +171,7 @@ document.addEventListener('click', async (e) => {
   const id = btn.closest('.prod')?.dataset.id; const p = products.find((x) => x.id === id);
   try {
     if (btn.dataset.act === 'edit') editProduct(p);
+    else if (btn.dataset.act === 'opts') manageOptions(p);
     else if (btn.dataset.act === 'del' && await confirmDialog({ title: `Archiver « ${p.name} » ?`, message: 'Le produit disparaît du menu. Les anciennes commandes gardent leur historique.', danger: true })) {
       await api.del(`${base}/products/${id}`); await reload(); toast('Produit archivé');
     } else if (btn.dataset.act === 'ren-cat') {
