@@ -1,4 +1,4 @@
-﻿import express from 'express';
+import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import path from 'node:path';
@@ -11,6 +11,7 @@ import { authRouter } from './modules/auth/auth.routes.js';
 import { membersRouter } from './modules/members/members.routes.js';
 import { menuRouter } from './modules/menu/menu.routes.js';
 import { optionsRouter } from './modules/menu/options.routes.js';
+import { imagesRouter } from './modules/menu/images.routes.js';
 import { publicRouter } from './modules/public/public.routes.js';
 import { publicOrdersRouter } from './modules/orders/orders.public.routes.js';
 import { staffOrdersRouter } from './modules/orders/orders.staff.routes.js';
@@ -18,22 +19,29 @@ import { ordersStreamRouter } from './modules/orders/orders.stream.routes.js';
 import { settingsRouter } from './modules/settings/settings.routes.js';
 import { adminRouter } from './modules/admin/admin.routes.js';
 import { reportsRouter } from './modules/reports/reports.routes.js';
+import { uploadDir } from './storage/imageStorage.js';
 import { checkConnection } from './db/pool.js';
 
 export function createApp(options = {}) {
   const app = express();
   app.disable('x-powered-by');
+  // Full helmet (nosniff, frame protection, HSTS, ...) with a strict CSP: no inline scripts and
+  // no inline event handlers (every page loads its script from a file). Inline styles are allowed
+  // because the UI sets style attributes. data: images are used for the photo preview.
   app.use(
-    helmet.contentSecurityPolicy({
-      directives: {
-        defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", "'unsafe-inline'"],
-        styleSrc: ["'self'", "'unsafe-inline'"],
-        connectSrc: ["'self'"],
-        imgSrc: ["'self'"],
-        fontSrc: ["'self'"],
-        objectSrc: ["'none'"],
-        upgradeInsecureRequests: [],
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'"],
+          styleSrc: ["'self'", "'unsafe-inline'"],
+          imgSrc: ["'self'", 'data:'],
+          connectSrc: ["'self'"],
+          fontSrc: ["'self'"],
+          objectSrc: ["'none'"],
+          // Only upgrade to https in production; browsers such as Safari would break plain-http localhost.
+          upgradeInsecureRequests: env.nodeEnv === 'production' ? [] : null,
+        },
       },
     })
   );
@@ -56,6 +64,21 @@ export function createApp(options = {}) {
       q.set('table', req.query.table);
     res.redirect(302, `/customer/menu.html?${q}`);
   });
+  // Product photos: random file names, served as static files that can never be executed.
+  app.use(
+    '/uploads',
+    express.static(uploadDir(), {
+      index: false,
+      dotfiles: 'ignore',
+      immutable: true,
+      maxAge: '30d',
+      setHeaders: (res) => {
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('Content-Security-Policy', "default-src 'none'");
+        res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+      },
+    })
+  );
   app.use(express.static(frontendDir));
 
   app.use(
@@ -96,6 +119,7 @@ export function createApp(options = {}) {
   app.use('/api/v1', membersRouter());
   app.use('/api/v1', menuRouter());
   app.use('/api/v1', optionsRouter());
+  app.use('/api/v1', imagesRouter());
   // The stream router must come first: "/orders/stream" would otherwise match "/orders/:id".
   app.use('/api/v1', ordersStreamRouter());
   app.use('/api/v1', staffOrdersRouter());

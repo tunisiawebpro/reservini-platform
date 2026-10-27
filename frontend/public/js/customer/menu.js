@@ -49,7 +49,7 @@ function renderMenu() {
 
 function card(p) {
   const off = !p.available || venue.acceptingOrders === false;
-  return `<article class="card lift pcard reveal ${off ? 'off' : ''}"><h3 style="margin:0">${escapeHtml(p.name)}</h3>
+  return `<article class="card lift pcard reveal ${off ? 'off' : ''}">${p.imageUrl ? `<img class="pimg" src="${escapeHtml(p.imageUrl)}" alt="" loading="lazy" width="400" height="300">` : ''}<h3 style="margin:0">${escapeHtml(p.name)}</h3>
     ${p.description ? `<p class="desc">${escapeHtml(p.description)}</p>` : ''}
     <div class="price">${money(toMillimes(p.price))}</div>
     <button class="btn" data-add="${escapeHtml(p.id)}" ${off ? 'disabled' : ''}>${escapeHtml(p.available ? t('cart.add') : t('menu.unavailable'))}</button></article>`;

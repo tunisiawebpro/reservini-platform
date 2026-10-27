@@ -22,6 +22,10 @@ function openForm({ title, fields, values = {}, submitLabel = 'Enregistrer', onS
     if (f.type === 'select') {
       return `<select class="input" id="f-${f.name}" name="${f.name}">${f.options.map((o) => `<option value="${escapeHtml(o.value)}" ${o.value === v ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('')}</select>`;
     }
+    if (f.type === 'file') {
+      return `${f.current ? `<div class="row"><img class="thumb" src="${escapeHtml(f.current)}" alt=""><label class="row" style="gap:6px"><input type="checkbox" name="removeImage"> Retirer la photo</label></div>` : ''}
+        <input class="input" type="file" id="f-${f.name}" name="${f.name}" accept="image/jpeg,image/png,image/webp" style="padding-block:8px"><img class="thumb preview" alt="" hidden>`;
+    }
     if (f.type === 'textarea') return `<textarea class="input" id="f-${f.name}" name="${f.name}" rows="3" style="padding-block:10px">${escapeHtml(v)}</textarea>`;
     return `<input class="input" id="f-${f.name}" name="${f.name}" value="${escapeHtml(v)}" ${f.inputmode ? `inputmode="${f.inputmode}"` : ''} autocomplete="off">`;
   };
@@ -34,6 +38,15 @@ function openForm({ title, fields, values = {}, submitLabel = 'Enregistrer', onS
     const btn = form.querySelector('[type=submit]'); btn.classList.add('is-loading');
     try { await onSubmit(Object.fromEntries(new FormData(form))); dlg.close(); } catch (err) { dlg.querySelector('.ferr').textContent = err.message; }
     btn.classList.remove('is-loading');
+  });
+  dlg.querySelector('input[type=file]')?.addEventListener('change', (e) => {
+    // data: URLs are allowed by the CSP, blob: URLs are not.
+    const img = dlg.querySelector('.preview'); const f = e.target.files[0];
+    img.hidden = !f;
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => { img.src = reader.result; };
+    reader.readAsDataURL(f);
   });
   dlg.querySelector('[data-x]').addEventListener('click', () => dlg.close());
   dlg.addEventListener('close', () => dlg.remove());
@@ -55,29 +68,50 @@ function render() {
   const list = products.filter((p) => p.categoryId === selected);
   $('products').innerHTML = !cat ? '<div class="empty"><span class="icon">📋</span>Créez une catégorie pour commencer.</div>' : `
     <div class="row"><h2 style="margin:0;flex:1">${escapeHtml(cat.name)}</h2>${canEdit ? '<button class="btn btn-ghost" data-act="ren-cat">Renommer</button><button class="btn btn-ghost" data-act="del-cat">Archiver</button>' : ''}</div>
-    ${list.length ? list.map((p) => `<div class="card prod ${p.available ? '' : 'off'}" data-id="${escapeHtml(p.id)}"><div><div class="pname"><strong>${escapeHtml(p.name)}</strong></div>${p.description ? `<div class="muted" style="font-size:.9rem">${escapeHtml(p.description)}</div>` : ''}</div>
+    ${list.length ? list.map((p) => `<div class="card prod ${p.available ? '' : 'off'}" data-id="${escapeHtml(p.id)}">${p.imageUrl ? `<img class="thumb" src="${escapeHtml(p.imageUrl)}" alt="" loading="lazy">` : '<div class="thumb ph" aria-hidden="true">🍽</div>'}<div><div class="pname"><strong>${escapeHtml(p.name)}</strong></div>${p.description ? `<div class="muted" style="font-size:.9rem">${escapeHtml(p.description)}</div>` : ''}</div>
       <strong>${price(p.price)}</strong>
       <div class="row" style="flex-wrap:nowrap"><label class="switch" title="Disponible"><input type="checkbox" data-act="avail" ${p.available ? 'checked' : ''} ${canEdit ? '' : 'disabled'} aria-label="Disponible"><span></span></label>
       ${canEdit ? '<button class="btn btn-ghost" style="min-block-size:36px" data-act="edit">Modifier</button><button class="btn btn-ghost" style="min-block-size:36px" data-act="del" aria-label="Archiver">✕</button>' : ''}</div></div>`).join('')
       : '<div class="empty"><span class="icon">☕</span>Aucun produit dans cette catégorie.</div>'}`;
 }
 
-const productFields = () => [
+// Photos are shrunk in the browser (max 1024px, WebP) so uploads stay small on slow connections.
+async function shrink(file, max = 1024) {
+  if (!file.type.startsWith('image/')) throw new Error('Choisissez une image (JPEG, PNG ou WebP).');
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(bmp.width * scale), height: Math.round(bmp.height * scale) });
+  canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  const toBlob = (type, q) => new Promise((resolve) => canvas.toBlob(resolve, type, q));
+  let blob = await toBlob('image/webp', 0.82);
+  if (blob?.type !== 'image/webp') blob = await toBlob('image/jpeg', 0.85);
+  if (!blob || blob.size > 2 * 1024 * 1024) throw new Error('Image trop lourde, choisissez-en une plus petite.');
+  return blob;
+}
+
+const productFields = (p) => [
   { name: 'name', label: 'Nom' },
   { name: 'description', label: 'Description', type: 'textarea' },
   { name: 'price', label: 'Prix (TND, jusqu’à 3 décimales)', inputmode: 'decimal' },
   { name: 'categoryId', label: 'Catégorie', type: 'select', options: categories.map((c) => ({ value: c.id, label: c.name })) },
+  { name: 'image', label: 'Photo du plat', type: 'file', current: p?.imageUrl },
 ];
 
 function editProduct(p) {
   openForm({
     title: p ? 'Modifier le produit' : 'Nouveau produit',
-    fields: productFields(),
+    fields: productFields(p),
     values: p ? { name: p.name, description: p.description ?? '', price: p.price, categoryId: p.categoryId } : { categoryId: selected, price: '' },
     onSubmit: async (v) => {
       const body = { name: v.name, description: v.description, price: v.price, categoryId: v.categoryId };
-      if (p) await api.patch(`${base}/products/${p.id}`, body); else await api.post(`${base}/products`, body);
-      selected = v.categoryId; await reload(); toast('Enregistré ✓', 'ok');
+      const saved = p ? (await api.patch(`${base}/products/${p.id}`, body)).product : (await api.post(`${base}/products`, body)).product;
+      selected = v.categoryId;
+      try {
+        const photo = v.image instanceof File && v.image.size > 0 ? await shrink(v.image) : null;
+        if (photo) await api.upload(`${base}/products/${saved.id}/image`, photo);
+        else if (v.removeImage === 'on' && p?.imageUrl) await api.del(`${base}/products/${saved.id}/image`);
+      } catch (err) { toast(`Produit enregistré, mais la photo a échoué : ${err.message}`, 'bad'); }
+      await reload(); toast('Enregistré ✓', 'ok');
     },
   });
 }

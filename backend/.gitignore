@@ -5,3 +5,5 @@ coverage/
 .env.*
 !.env.example
 s.out
+uploads/
+uploads-test/

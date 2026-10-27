@@ -24,3 +24,4 @@
 .big { font-size: 2.2rem; font-weight: 800; letter-spacing: -.02em; }
 .topbar .row { flex-wrap: nowrap; gap: 6px; } .topbar .sm { padding-inline: 10px; } .brandname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-inline-size: 0; }
 .topbar [data-lang] { padding-inline: 8px; min-inline-size: 36px; }
+.pimg { inline-size: 100%; block-size: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; background: var(--brand-soft); margin-block-end: 4px; }

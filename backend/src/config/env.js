@@ -22,6 +22,7 @@ export const env = {
     .filter(Boolean),
   sessionTtlHours: Number(process.env.SESSION_TTL_HOURS ?? 12),
   loginRateLimit: Number(process.env.LOGIN_RATE_LIMIT ?? 10),
+  uploadDir: process.env.UPLOAD_DIR ?? 'uploads',
   orderRateLimit: Number(process.env.ORDER_RATE_LIMIT ?? 30),
   logLevel: process.env.LOG_LEVEL ?? undefined,
 };

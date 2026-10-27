@@ -46,5 +46,7 @@ export const api = {
     request(path, { method: 'POST', body: body ? JSON.stringify(body) : undefined }),
   patch: (path, body) =>
     request(path, { method: 'PATCH', body: JSON.stringify(body) }),
+  // Raw binary upload (images): the Content-Type comes from the blob itself.
+  upload: (path, blob) => request(path, { method: 'POST', headers: { 'content-type': blob.type }, body: blob }),
   del: (path) => request(path, { method: 'DELETE' }),
 };

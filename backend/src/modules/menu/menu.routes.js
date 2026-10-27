@@ -69,7 +69,7 @@ async function assertCategory(restaurantId, categoryId) {
 
 const CATEGORY_COLS = 'id, slug, name, position';
 const PRODUCT_COLS =
-  'id, category_id as "categoryId", slug, name, description, price, available, position';
+  'id, category_id as "categoryId", slug, name, description, price, available, position, image_url as "imageUrl"';
 const TABLE_COLS = 'id, label, token, token_rotated_at';
 
 const newToken = () => crypto.randomBytes(32).toString('base64url');

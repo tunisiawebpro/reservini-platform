@@ -30,7 +30,7 @@ export function publicRouter() {
           [rid]
         ),
         pool.query(
-          `select id, category_id as "categoryId", slug, name, description, price, available
+          `select id, category_id as "categoryId", slug, name, description, price, available, image_url as "imageUrl"
            from products where restaurant_id = $1 and archived_at is null order by position, name`,
           [rid]
         ),
