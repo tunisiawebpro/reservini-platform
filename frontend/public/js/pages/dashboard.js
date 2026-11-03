@@ -42,7 +42,7 @@ try {
           <h3>${escapeHtml(r.name)}</h3>
           <p>Slug: ${r.slug} &nbsp;•&nbsp; Role: ${r.role}</p>
         </div>
-        <a href="/kitchen.html?slug=${encodeURIComponent(r.slug)}" class="btn btn-primary">Cuisine / commandes</a> <a href="/admin/menu.html?slug=${encodeURIComponent(r.slug)}" class="btn btn-ghost">Menu</a> <a href="/orders.html?slug=${encodeURIComponent(r.slug)}" class="btn btn-ghost">Open orders</a>
+        <a href="/kitchen.html?slug=${encodeURIComponent(r.slug)}" class="btn btn-primary">Cuisine / commandes</a> <a href="/history.html?slug=${encodeURIComponent(r.slug)}" class="btn btn-ghost">Historique</a> <a href="/admin/menu.html?slug=${encodeURIComponent(r.slug)}" class="btn btn-ghost">Menu</a> <a href="/admin/tables.html?slug=${encodeURIComponent(r.slug)}" class="btn btn-ghost">Tables et QR</a> <a href="/orders.html?slug=${encodeURIComponent(r.slug)}" class="btn btn-ghost">Open orders</a>
       </div>
     `).join('');
   }

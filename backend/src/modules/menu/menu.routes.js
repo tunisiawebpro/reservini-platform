@@ -5,6 +5,7 @@ import { env } from '../../config/env.js';
 import { AppError } from '../../utils/AppError.js';
 import { requireAuth } from '../../middleware/auth.js';
 import { requireRole } from '../../middleware/tenant.js';
+import { fileSlug, qrSvg } from '../tables/qr.js';
 import { bodyOf, bool, fail, int, isUuid, money, slugFor, str } from '../../utils/validate.js';
 
 const READ = ['owner', 'manager', 'staff', 'kitchen'];
@@ -276,6 +277,40 @@ export function menuRouter() {
       );
       if (!r.rows[0]) throw notFound();
       res.json({ table: tableOut(r.rows[0], req.tenant.slug) });
+    })
+  );
+
+  router.patch(
+    `${base}/tables/:id`,
+    requireAuth,
+    requireRole(...WRITE),
+    handler(async (req, res) => {
+      const id = idParam(req);
+      const label = str(bodyOf(req), 'label', { max: 40 });
+      const row = await updateRow('tables', id, req.tenant.id, [['label', label]], TABLE_COLS);
+      res.json({ table: tableOut(row, req.tenant.slug) });
+    })
+  );
+
+  // The QR image holds the secret table link, so only owners and managers can fetch it.
+  router.get(
+    `${base}/tables/:id/qr.svg`,
+    requireAuth,
+    requireRole(...WRITE),
+    handler(async (req, res) => {
+      const id = idParam(req);
+      const r = await pool.query(
+        `select ${TABLE_COLS} from tables where id = $1 and restaurant_id = $2 and archived_at is null`,
+        [id, req.tenant.id]
+      );
+      if (!r.rows[0]) throw notFound();
+      const table = tableOut(r.rows[0], req.tenant.slug);
+      res.set({
+        'Content-Type': 'image/svg+xml; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'Content-Disposition': `${req.query.download ? 'attachment' : 'inline'}; filename="qr-${fileSlug(table.label)}.svg"`,
+      });
+      res.send(qrSvg(table.link));
     })
   );
 

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tables et QR — Administration</title>
+  <link rel="stylesheet" href="/css/ds.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+  <div class="shell">
+    <nav class="side" aria-label="Administration">
+      <strong id="venue" style="padding:6px 14px 16px;font-size:1.1rem"></strong>
+      <a id="menuLink" href="/admin/menu.html">Menu</a>
+      <a class="on" href="#">Tables et QR</a>
+      <a id="kitchenLink" href="/kitchen.html">Cuisine / commandes</a>
+      <a id="historyLink" href="/history.html">Historique</a>
+      <a href="/dashboard.html">← Mes établissements</a>
+    </nav>
+    <main class="page">
+      <div class="row"><h1 style="margin:0;flex:1;font-size:1.8rem">Tables et QR</h1>
+        <a class="btn btn-ghost" id="printAll" href="#" hidden>Imprimer tous les QR</a><button class="btn btn-soft" id="addMany" hidden>+ Plusieurs tables</button><button class="btn" id="addOne" hidden>+ Table</button></div>
+      <div id="notice" class="muted" hidden></div>
+      <div id="localWarn" class="banner" hidden></div>
+      <p class="muted" style="margin:0">Collez le QR sur la table. Pour une carte NFC, copiez le lien de la table et écrivez-le sur la carte avec une application NFC : le client l’ouvre en approchant son téléphone.</p>
+      <div class="grid" id="tables"><div class="card skeleton" style="block-size:260px"></div></div>
+    </main>
+  </div>
+  <script type="module" src="/js/admin/tables.js"></script>
+</body>
+</html>

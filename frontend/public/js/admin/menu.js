@@ -196,6 +196,7 @@ $('addCat').addEventListener('click', () => openForm({ title: 'Nouvelle catégor
 (async function start() {
   enableRipples();
   $('kitchenLink').href = `/kitchen.html?slug=${encodeURIComponent(slug)}`;
+  $('tablesLink').href = `/admin/tables.html?slug=${encodeURIComponent(slug)}`;
   try {
     const { restaurants } = await api.get('/restaurants');
     const mine = restaurants.find((r) => r.slug === slug);

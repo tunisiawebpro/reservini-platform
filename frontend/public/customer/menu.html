@@ -6,29 +6,71 @@
   <title>Demo Cafe A — Menu</title>
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/customer.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-  <header>
-    <a href="/" class="brand">Restaurant Platform</a>
-    <nav>
-      <a href="/cart.html" class="btn btn-primary btn-small" id="cartLink">Cart <span id="cartCount">0</span></a>
-    </nav>
+  <!-- Background 3D blur -->
+  <div class="bg-3d"></div>
+
+  <header class="app-header">
+    <div class="header-content">
+      <a href="/" class="brand-link">
+        <div class="brand-logo">🍽️</div>
+        <div class="brand-text">Restaurant Platform</div>
+      </a>
+      <nav class="header-nav">
+        <input type="search" id="search" placeholder="Search products..." class="search-input" />
+        <div id="chips" class="chips-container"></div>
+        <button class="btn cart-btn" id="cartBtn" aria-label="Open cart">
+          <span class="cart-icon">🛒</span>
+          <span class="cart-label">Cart</span>
+          <span id="cartCount" class="cart-badge">0</span>
+        </button>
+      </nav>
+    </div>
   </header>
-  <main>
-    <div id="restaurantHeader"></div>
-    <div id="menuContainer" class="menu-grid"></div>
+
+  <!-- Venue header section -->
+  <section class="venue-section">
+    <div id="venueHead" class="venue-card">
+      <div id="cover" class="venue-cover"></div>
+      <div class="venue-info">
+        <h1 id="venueName" class="venue-title">Loading...</h1>
+        <p id="venueTagline" class="venue-subtitle"></p>
+      </div>
+    </div>
+    <div id="closedBanner" class="closed-banner hidden">
+      <div class="banner-content">
+        <span class="banner-icon">🚫</span>
+        <span class="banner-text" id="closedText">Orders are closed right now</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main menu grid -->
+  <main class="menu-main">
+    <div id="restaurantHeader" class="restaurant-header"></div>
+    <div id="menu" class="menu-grid"></div>
   </main>
 
-  <!-- Cart drawer -->
-  <div id="cartDrawer" class="cart-drawer hidden">
-    <div class="cart-drawer-header">
-      <h2>Your Cart</h2>
-      <button class="btn btn-danger btn-small" id="closeCart">Close</button>
-    </div>
-    <div id="cartItems" class="cart-items"></div>
-    <div class="cart-drawer-footer">
-      <div>Total: <span id="cartTotal">0.000</span></div>
-      <button class="btn btn-primary" id="checkoutBtn" disabled>Checkout</button>
+  <!-- Cart Drawer (3D slide) -->
+  <div id="drawer" class="cart-drawer hidden">
+    <div class="cart-overlay" id="scrim" hidden></div>
+    <div class="cart-panel">
+      <div class="cart-header">
+        <h2 class="cart-title">Your Cart</h2>
+        <button class="btn btn-ghost" id="closeCart" aria-label="Close cart">✕</button>
+      </div>
+      <div id="cartItems" class="cart-items"></div>
+      <div class="cart-footer">
+        <div class="cart-total-row">
+          <span>Total</span>
+          <span id="cartTotal">0.000 TND</span>
+        </div>
+        <button class="btn btn-primary btn-full" id="checkout" disabled>Checkout</button>
+      </div>
     </div>
   </div>
 
