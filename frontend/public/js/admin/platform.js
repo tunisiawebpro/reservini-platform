@@ -66,7 +66,7 @@ function escapeHtml(text) {
 document.getElementById('logoutBtn').addEventListener('click', async (e) => {
   e.preventDefault();
   await api.post('/auth/logout');
-  window.location.href = '/index.html';
+  window.location.href = '/login.html';
 });
 
 loadRestaurants();

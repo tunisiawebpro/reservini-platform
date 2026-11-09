@@ -5,7 +5,7 @@ import { showToast } from '/js/core/ui.js';
 document.getElementById('logoutBtn').addEventListener('click', async (e) => {
   e.preventDefault();
   await logout();
-  window.location.href = '/index.html';
+  window.location.href = '/login.html';
 });
 
 const container = document.getElementById('restaurants');

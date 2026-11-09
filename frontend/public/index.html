@@ -1,34 +1,46 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr" dir="ltr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Restaurant Platform — Sign in</title>
-  <link rel="stylesheet" href="/css/style.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Commandez à table — restaurants et cafés</title>
+  <link rel="stylesheet" href="/css/ds.css">
+  <link rel="stylesheet" href="/css/home.css">
 </head>
 <body>
-  <header>
-    <a href="/" class="brand">Restaurant Platform</a>
-    <nav></nav>
-  </header>
-  <main>
-    <div class="form-card">
-      <h1 class="page-title">Sign in</h1>
-      <form id="loginForm">
-        <div class="form-group">
-          <label for="email">Email</label>
-          <input type="email" id="email" name="email" required placeholder="owner-a@demo.local">
-        </div>
-        <div class="form-group">
-          <label for="password">Password</label>
-          <input type="password" id="password" name="password" required placeholder="••••••••">
-        </div>
-        <button type="submit" class="btn btn-primary" id="loginBtn">Sign in</button>
-      </form>
-      <p id="error" style="color:#dc2626; font-size:0.9rem; margin-top:1rem; display:none;"></p>
+  <section class="home-hero">
+    <div class="container stack">
+      <h1 class="reveal">Commandez à table, sans attendre.</h1>
+      <p class="reveal">Une seule plateforme pour les restaurants et les cafés : menu numérique, commandes en direct, cuisine et suivi pour le client.</p>
+    </div>
+  </section>
+  <main class="container">
+    <div class="choices">
+      <section class="card choice reveal" aria-labelledby="client-title">
+        <span class="tag" aria-hidden="true">🍽️</span>
+        <h2 id="client-title">Vous êtes client ?</h2>
+        <p>Scannez le QR code posé sur votre table, ou entrez le code de l’établissement (écrit sur le QR ou sur la carte).</p>
+        <form id="venueForm" class="stack" novalidate>
+          <div class="field"><label for="code">Code de l’établissement</label>
+            <input class="input" id="code" name="code" placeholder="ex. demo-cafe-a" autocomplete="off" autocapitalize="none" spellcheck="false"><span class="error" id="codeError" role="alert"></span></div>
+          <button class="btn" type="submit">Voir le menu</button>
+        </form>
+      </section>
+      <section class="card choice reveal" aria-labelledby="pro-title">
+        <span class="tag" aria-hidden="true">☕</span>
+        <h2 id="pro-title">Restaurant ou café ?</h2>
+        <p>Gérez votre menu, vos tables et vos QR, recevez les commandes en cuisine et retrouvez tout l’historique.</p>
+        <a class="btn btn-soft" href="/login.html">Espace professionnel</a>
+        <p class="muted" style="margin:0;font-size:.9rem">Réservé à l’équipe de l’établissement. Les clients n’ont pas besoin de compte.</p>
+      </section>
+    </div>
+    <div class="steps3">
+      <div class="reveal"><div class="n">1</div><strong>Scannez</strong><p>Le QR de votre table ouvre le menu.</p></div>
+      <div class="reveal"><div class="n">2</div><strong>Commandez</strong><p>Choisissez vos plats et envoyez en un geste.</p></div>
+      <div class="reveal"><div class="n">3</div><strong>Suivez</strong><p>Vous voyez l’avancement de votre commande en direct.</p></div>
     </div>
   </main>
-  <div id="toast"></div>
-  <script type="module" src="/js/pages/index.js"></script>
+  <footer class="home-foot">Paiement sur place, au restaurant ou au café.</footer>
+  <script type="module" src="/js/pages/home.js"></script>
 </body>
 </html>

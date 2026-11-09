@@ -29,6 +29,6 @@ export function isAuthenticated() {
 
 export function requireAuth() {
   if (!isAuthenticated()) {
-    window.location.href = '/index.html';
+    window.location.href = '/login.html';
   }
 }
