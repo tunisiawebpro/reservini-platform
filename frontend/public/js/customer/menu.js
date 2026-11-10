@@ -2,10 +2,11 @@
 import { initLocale, setLocale, getLocale, t } from '/js/core/i18n.js';
 import { enableRipples, reveal, toast } from '/js/core/motion.js';
 import { escapeHtml } from '/js/core/ui.js';
+import { venueFromLocation } from '/js/customer/venue.js';
 import { formatMoney, fromMillimes, lineTotal, toMillimes } from '/js/core/money.js';
 
 const params = new URLSearchParams(location.search);
-const slug = params.get('slug') || '';
+const slug = venueFromLocation(location.pathname, location.search);
 const $ = (id) => document.getElementById(id);
 const BUSINESS = { restaurant: 'Restaurant', cafe: 'Café', lounge: 'Lounge', snack: 'Snack', bakery: 'Boulangerie', other: '' };
 
@@ -132,9 +133,13 @@ document.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('clic
   setLocale(b.dataset.lang); $('search').placeholder = t('menu.search'); if (venue) { renderMenu(); renderCart(); }
 }));
 
+function showProblem(missing) {
+  $('menu').innerHTML = `<div class="empty"><span class="icon">😕</span>${missing ? 'Cet établissement n’existe pas ou n’est pas encore ouvert.<br>Vérifiez le lien ou rescannez le QR.' : escapeHtml(t('menu.unavailable'))}<p><a class="btn btn-soft" href="/">Retour à l’accueil</a></p></div>`;
+}
+
 async function load() {
-  // Opened without a venue (typed by hand): send the visitor to the home page.
-  if (!slug) { location.replace('/'); return; }
+  // A short link with a wrong code says so; a page opened with no code at all goes to the home page.
+  if (!slug) { if (location.pathname.startsWith('/r/')) showProblem(true); else location.replace('/'); return; }
   initLocale(); enableRipples(); $('search').placeholder = t('menu.search');
   try {
     const res = await fetch(`/api/v1/public/restaurants/${encodeURIComponent(slug)}/menu`);
@@ -144,8 +149,7 @@ async function load() {
     if (!params.get('lang') && venue.locale) { /* keep the visitor's saved language; venue locale is only the default */ }
     applyBrand(venue); renderMenu(); renderCart(); reveal();
   } catch (err) {
-    const missing = err.message === '404';
-    $('menu').innerHTML = `<div class="empty"><span class="icon">😕</span>${missing ? 'Cet établissement n’existe pas ou n’est pas encore ouvert.<br>Vérifiez le code ou rescannez le QR.' : escapeHtml(t('menu.unavailable'))}<p><a class="btn btn-soft" href="/">Retour à l’accueil</a></p></div>`;
+    showProblem(err.message === '404');
   }
 }
 load();

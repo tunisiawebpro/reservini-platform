@@ -57,12 +57,11 @@ export function createApp(options = {}) {
     'frontend',
     'public'
   );
-  // Short link printed on QR codes and NFC cards: /r/:slug?table=:token
+  // Link printed on QR codes and NFC cards: /r/:slug?table=:token. It opens the menu directly
+  // (no redirect, no landing page): the venue comes from the path and the table from the query.
   app.get('/r/:slug', (req, res) => {
-    const q = new URLSearchParams({ slug: req.params.slug });
-    if (typeof req.query.table === 'string' && req.query.table.length <= 100)
-      q.set('table', req.query.table);
-    res.redirect(302, `/customer/menu.html?${q}`);
+    res.set('Cache-Control', 'no-store');
+    res.sendFile(path.join(frontendDir, 'customer', 'menu.html'));
   });
   // Product photos: random file names, served as static files that can never be executed.
   app.use(

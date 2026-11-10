@@ -14,20 +14,22 @@ after(async () => {
   await pool.end();
 });
 
-test('the QR short link redirects to the menu and keeps the table token', async () => {
+test('the QR and NFC link opens the menu page directly, without a redirect', async () => {
   const res = await fetch(`${base}/r/demo-cafe?table=abc_DEF-123`, { redirect: 'manual' });
-  assert.equal(res.status, 302);
-  assert.equal(res.headers.get('location'), '/customer/menu.html?slug=demo-cafe&table=abc_DEF-123');
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /text\/html/);
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+  const html = await res.text();
+  assert.ok(html.includes('/js/customer/menu.js'));
+  assert.equal(html.includes('abc_DEF-123'), false);
 });
 
-test('the short link cannot be used to inject another URL or oversized values', async () => {
-  const evil = await fetch(
-    `${base}/r/${encodeURIComponent('x&slug=evil')}?table=${'a'.repeat(101)}`,
-    { redirect: 'manual' }
-  );
-  assert.equal(evil.status, 302);
-  const loc = evil.headers.get('location');
-  assert.ok(loc.startsWith('/customer/menu.html?'));
-  assert.equal(new URL(loc, base).searchParams.getAll('slug').length, 1);
-  assert.equal(new URL(loc, base).searchParams.has('table'), false);
+test('the page for a venue code is the same for any code (the page checks the venue itself)', async () => {
+  const a = await (await fetch(`${base}/r/one`)).text();
+  const b = await (await fetch(`${base}/r/${encodeURIComponent('x&slug=evil')}`)).text();
+  assert.equal(a, b);
+});
+
+test('/r/ without a venue code is not a page', async () => {
+  assert.equal((await fetch(`${base}/r/`, { redirect: 'manual' })).status, 404);
 });
