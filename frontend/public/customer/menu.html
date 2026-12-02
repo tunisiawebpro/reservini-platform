@@ -108,6 +108,7 @@
           </div>
         </div>
         <div id="closedBanner" class="closed-banner" role="status" hidden></div>
+        <p id="tableNotice" class="table-notice" role="status" hidden></p>
       </section>
 
       <section class="menu-main" aria-labelledby="menuTitle">
@@ -214,6 +215,22 @@
         </div>
       </section>
     </div>
+
+    <button
+      class="mobile-cart-bar"
+      id="mobileCartBar"
+      type="button"
+      aria-controls="drawer"
+      aria-expanded="false"
+      aria-label="Ouvrir le panier"
+      hidden
+    >
+      <span class="mobile-cart-icon" aria-hidden="true">🛒</span>
+      <span id="mobileCartLabel" data-i18n="cart.open">Ouvrir le panier</span>
+      <span id="mobileCartCount" class="mobile-cart-count">0</span>
+      <strong id="mobileCartTotal">0.000 TND</strong>
+      <span class="mobile-cart-arrow" aria-hidden="true">→</span>
+    </button>
 
     <div id="toast" role="status" aria-live="polite"></div>
     <script type="module" src="/js/customer/menu.js"></script>

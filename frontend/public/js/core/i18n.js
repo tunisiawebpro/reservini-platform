@@ -28,6 +28,18 @@ const DICT = {
     "menu.unavailable": "Indisponible",
     "menu.closedBadge": "Commandes fermées",
     "menu.closed": "Les commandes sont fermées pour le moment",
+    "menu.dineInDisabled":
+      "Les commandes sur place ne sont pas disponibles pour le moment.",
+    "menu.dineInDisabledBadge": "Sur place indisponible",
+    "menu.scanTable":
+      "Pour commander, scannez le QR code ou approchez votre téléphone de la puce NFC de votre table.",
+    "menu.scanToOrder": "Scannez la table pour commander",
+    "menu.invalidTable":
+      "Lien de table non valide. Scannez le QR/NFC posé sur votre table.",
+    "menu.tableCheckError":
+      "Impossible de vérifier le lien de la table. Vérifiez votre connexion puis réessayez.",
+    "menu.tableVerified":
+      "Table {table} reconnue · commande à consommer sur place.",
     "menu.missingTitle": "Restaurant introuvable",
     "menu.missingDescription":
       "Vérifiez le lien ou scannez à nouveau le QR code.",
@@ -94,6 +106,16 @@ const DICT = {
     "menu.unavailable": "غير متوفر",
     "menu.closedBadge": "الطلبات مغلقة",
     "menu.closed": "الطلبات مغلقة حاليا",
+    "menu.dineInDisabled": "الطلبات داخل المطعم غير متاحة حالياً.",
+    "menu.dineInDisabledBadge": "الطلب داخل المطعم غير متاح",
+    "menu.scanTable":
+      "للطلب، امسح رمز QR أو قرّب هاتفك من شريحة NFC الموجودة على طاولتك.",
+    "menu.scanToOrder": "امسح رمز الطاولة للطلب",
+    "menu.invalidTable":
+      "رابط الطاولة غير صالح. امسح رمز QR أو NFC الموجود على طاولتك.",
+    "menu.tableCheckError":
+      "تعذّر التحقق من رابط الطاولة. تحقق من اتصالك ثم أعد المحاولة.",
+    "menu.tableVerified": "تم التحقق من الطاولة {table} · الطلب داخل المطعم.",
     "menu.missingTitle": "المطعم غير موجود",
     "menu.missingDescription": "تحقق من الرابط أو امسح رمز QR مجدداً.",
     "menu.loadError": "تعذّر تحميل القائمة حالياً.",
@@ -159,6 +181,16 @@ const DICT = {
     "menu.unavailable": "Unavailable",
     "menu.closedBadge": "Orders closed",
     "menu.closed": "Orders are closed right now",
+    "menu.dineInDisabled": "Dine-in orders are not available right now.",
+    "menu.dineInDisabledBadge": "Dine-in unavailable",
+    "menu.scanTable":
+      "To order, scan the QR code or tap your phone on the NFC tag at your table.",
+    "menu.scanToOrder": "Scan your table to order",
+    "menu.invalidTable":
+      "Invalid table link. Scan the QR/NFC tag at your table.",
+    "menu.tableCheckError":
+      "Could not verify the table link. Check your connection and try again.",
+    "menu.tableVerified": "Table {table} verified · dine-in ordering.",
     "menu.missingTitle": "Restaurant not found",
     "menu.missingDescription": "Check the link or scan the QR code again.",
     "menu.loadError": "The menu could not be loaded right now.",

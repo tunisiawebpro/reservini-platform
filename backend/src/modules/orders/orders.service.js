@@ -26,18 +26,14 @@ export function parseOrderInput(body) {
     fail('Request body must be a JSON object');
 
   const orderType = body.orderType;
-  if (orderType !== 'dine_in' && orderType !== 'takeaway')
-    fail('orderType must be dine_in or takeaway');
+  if (orderType !== 'dine_in') fail('Only dine_in orders from a restaurant table are supported');
 
-  let tableToken = null;
-  if (orderType === 'dine_in') {
-    tableToken = body.tableToken;
-    if (typeof tableToken !== 'string' || tableToken.length < 32 || tableToken.length > 100) {
-      fail('tableToken is required for dine_in orders');
-    }
+  const tableToken = body.tableToken;
+  if (typeof tableToken !== 'string' || tableToken.length < 32 || tableToken.length > 100) {
+    fail('tableToken is required for dine_in orders');
   }
 
-  const customerName = text(body.customerName, 'customerName', 80, orderType === 'takeaway');
+  const customerName = text(body.customerName, 'customerName', 80, false);
   const customerPhone = text(body.customerPhone, 'customerPhone', 30, false);
   if (customerPhone && !/^[0-9+()\-\s.]{6,30}$/.test(customerPhone))
     fail('customerPhone is not valid');
@@ -140,7 +136,7 @@ export async function createOrder(slug, idemKey, input) {
     await client.query('begin');
 
     const found = await client.query(
-      `select r.id, s.currency, s.dine_in_enabled, s.takeaway_enabled, s.accepting_orders,
+      `select r.id, s.currency, s.dine_in_enabled, s.accepting_orders,
               s.service_charge_rate::text as service_rate, s.tax_rate::text as tax_rate
          from restaurants r
          join restaurant_settings s on s.restaurant_id = r.id
@@ -175,20 +171,15 @@ export async function createOrder(slug, idemKey, input) {
     if (!restaurant.accepting_orders) {
       throw unprocessable('ordering_closed', 'This restaurant is not accepting orders right now');
     }
-    const modeEnabled =
-      input.orderType === 'dine_in' ? restaurant.dine_in_enabled : restaurant.takeaway_enabled;
-    if (!modeEnabled)
+    if (!restaurant.dine_in_enabled)
       throw unprocessable('order_type_disabled', 'This order type is not available');
 
-    let table = null;
-    if (input.orderType === 'dine_in') {
-      const t = await client.query(
-        'select id, label from tables where restaurant_id = $1 and token = $2 and archived_at is null',
-        [rid, input.tableToken]
-      );
-      table = t.rows[0];
-      if (!table) throw unprocessable('invalid_table', 'This table link is not valid');
-    }
+    const tableResult = await client.query(
+      'select id, label from tables where restaurant_id = $1 and token = $2 and archived_at is null',
+      [rid, input.tableToken]
+    );
+    const table = tableResult.rows[0];
+    if (!table) throw unprocessable('invalid_table', 'This table link is not valid');
 
     const productIds = [...new Set(input.items.map((i) => i.productId))];
     const products = await client.query(

@@ -2,19 +2,24 @@
 import { showToast, escapeHtml } from "../core/ui.js";
 import { formatMoney, lineTotal } from "../core/money.js";
 
-const orderTypeRadios = document.querySelectorAll('input[name="orderType"]');
-const tableTokenGroup = document.getElementById("tableTokenGroup");
-const tableTokenInput = document.getElementById("tableToken");
+const tableContext = document.getElementById("tableContext");
 const customerNameInput = document.getElementById("customerName");
 const customerPhoneInput = document.getElementById("customerPhone");
 const notesInput = document.getElementById("notes");
+const checkoutForm = document.getElementById("checkoutForm");
 const placeOrderBtn = document.getElementById("placeOrderBtn");
+const placeOrderLabel = document.getElementById("placeOrderLabel");
 const errorEl = document.getElementById("error");
 const restaurantNameEl = document.getElementById("restaurantName");
 const cartItemsList = document.getElementById("cartItemsList");
+const cartItemCount = document.getElementById("cartItemCount");
 const orderTotalEl = document.getElementById("orderTotal");
+const backToMenu = document.getElementById("backToMenu");
 
 const slug = sessionStorage.getItem("restaurantSlug") || "";
+const restaurantName = sessionStorage.getItem("restaurantName") || slug;
+const savedTable = sessionStorage.getItem("tableToken") || "";
+let tableVerified = false;
 const cart = (() => {
   try {
     const parsed = JSON.parse(sessionStorage.getItem("cart") || "[]");
@@ -34,73 +39,84 @@ if (!slug || !cart.length) {
     "/customer/menu.html?slug=" + encodeURIComponent(slug || "");
 }
 
-// Show restaurant name
-restaurantNameEl.textContent = `Ordering at ${slug}`;
+backToMenu.href = `/customer/menu.html?slug=${encodeURIComponent(slug)}`;
+restaurantNameEl.textContent = `Commande chez ${restaurantName}`;
+document.title = `Votre commande — ${restaurantName}`;
+placeOrderBtn.disabled = true;
 
-// Render cart summary
 let grandTotal = 0n;
 cartItemsList.innerHTML = cart
   .map((c) => {
     const itemTotal = lineTotal(c);
     grandTotal += itemTotal;
     const options = Array.isArray(c.options) ? c.options : [];
-    const optText = options.length
-      ? ` (${options.map((o) => `${escapeHtml(o.optionName)}`).join(", ")})`
-      : "";
-    return `<div style="display:flex; justify-content:space-between; gap:0.5rem; margin-bottom:0.25rem; font-size:0.9rem;">
-    <span>${escapeHtml(c.productName)} × ${c.quantity}${optText}</span>
-    <span>${formatMoney(itemTotal)}</span>
-  </div>`;
+    const optionNames = options
+      .map((option) => escapeHtml(option.optionName))
+      .join(", ");
+    return `<li class="checkout-item">
+      <div class="checkout-item-copy">
+        <p class="checkout-item-name">${escapeHtml(c.productName)}</p>
+        <p class="checkout-item-meta">Quantité : ${escapeHtml(c.quantity)}</p>
+        ${optionNames ? `<p class="checkout-item-options">${optionNames}</p>` : ""}
+        ${c.notes ? `<p class="checkout-item-note">${escapeHtml(c.notes)}</p>` : ""}
+      </div>
+      <strong class="checkout-item-price">${formatMoney(itemTotal)}</strong>
+    </li>`;
   })
   .join("");
 orderTotalEl.textContent = formatMoney(grandTotal);
+const totalQuantity = cart.reduce(
+  (total, item) => total + Number(item.quantity || 0),
+  0,
+);
+cartItemCount.textContent = `${totalQuantity} ${
+  totalQuantity === 1 ? "article" : "articles"
+}`;
 
-// Toggle table token field for dine_in
-orderTypeRadios.forEach((radio) => {
-  radio.addEventListener("change", () => {
-    tableTokenGroup.style.display =
-      radio.value === "dine_in" ? "block" : "none";
-  });
-});
-const savedTable = sessionStorage.getItem("tableToken");
-if (savedTable) {
-  tableTokenInput.value = savedTable;
-  const dineIn = document.querySelector(
-    'input[name="orderType"][value="dine_in"]',
-  );
-  if (dineIn) dineIn.checked = true;
+async function verifyTable() {
+  if (!savedTable) {
+    tableContext.textContent =
+      "Pour commander, scannez le QR code ou la puce NFC de votre table.";
+    return;
+  }
+  try {
+    const response = await fetch(
+      `/api/v1/public/restaurants/${encodeURIComponent(slug)}/tables/${encodeURIComponent(savedTable)}`,
+    );
+    if (!response.ok) throw new Error("Cette table n’est plus valide.");
+    const data = await response.json();
+    if (typeof data?.table?.label !== "string")
+      throw new Error("La table n’a pas pu être vérifiée.");
+    tableContext.textContent = `Commande pour ${data.table.label} · à consommer sur place.`;
+    tableVerified = true;
+    sessionStorage.setItem("tableLabel", data.table.label);
+  } catch (err) {
+    tableContext.textContent =
+      err.message || "Impossible de vérifier votre table.";
+    sessionStorage.removeItem("tableToken");
+    sessionStorage.removeItem("tableLabel");
+  } finally {
+    placeOrderBtn.disabled = !tableVerified;
+  }
 }
-const wantsDineIn =
-  document.querySelector('input[name="orderType"]:checked')?.value ===
-  "dine_in";
-tableTokenGroup.style.display = wantsDineIn && !savedTable ? "block" : "none";
+verifyTable();
 
-placeOrderBtn.addEventListener("click", async () => {
-  errorEl.style.display = "none";
+checkoutForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  errorEl.hidden = true;
   setLoading(placeOrderBtn, true);
 
-  const orderType = document.querySelector(
-    'input[name="orderType"]:checked',
-  ).value;
-  const tableToken =
-    orderType === "dine_in" ? tableTokenInput.value.trim() : null;
+  if (!tableVerified) {
+    errorEl.textContent =
+      "Scannez à nouveau le QR code ou la puce NFC de votre table pour commander.";
+    errorEl.hidden = false;
+    setLoading(placeOrderBtn, false);
+    return;
+  }
+
   const customerName = customerNameInput.value.trim();
   const customerPhone = customerPhoneInput.value.trim();
   const notes = notesInput.value.trim() || null;
-
-  // Basic validation
-  if (orderType === "dine_in" && !tableToken) {
-    errorEl.textContent = "Table token is required for dine-in orders.";
-    errorEl.style.display = "block";
-    setLoading(placeOrderBtn, false);
-    return;
-  }
-  if (orderType === "takeaway" && !customerName) {
-    errorEl.textContent = "Name is required for takeaway orders.";
-    errorEl.style.display = "block";
-    setLoading(placeOrderBtn, false);
-    return;
-  }
 
   const idempotencyKey = crypto.randomUUID();
 
@@ -114,8 +130,8 @@ placeOrderBtn.addEventListener("click", async () => {
           "Idempotency-Key": idempotencyKey,
         },
         body: JSON.stringify({
-          orderType,
-          tableToken,
+          orderType: "dine_in",
+          tableToken: savedTable,
           customerName: customerName || null,
           customerPhone: customerPhone || null,
           notes,
@@ -141,9 +157,9 @@ placeOrderBtn.addEventListener("click", async () => {
     window.location.href = `/customer/track.html?token=${encodeURIComponent(data.order.publicToken)}`;
   } catch (err) {
     errorEl.textContent =
-      err.message || "Failed to place order. Please try again.";
-    errorEl.style.display = "block";
-    showToast(err.message || "Failed to place order", "error");
+      err.message || "Impossible d’envoyer la commande. Veuillez réessayer.";
+    errorEl.hidden = false;
+    showToast(err.message || "Impossible d’envoyer la commande.", "error");
   } finally {
     setLoading(placeOrderBtn, false);
   }
@@ -151,11 +167,10 @@ placeOrderBtn.addEventListener("click", async () => {
 
 function setLoading(el, loading) {
   if (!el) return;
-  if (loading) {
-    el.disabled = true;
-    el.textContent = "Placing order…";
-  } else {
-    el.disabled = false;
-    el.textContent = "Place Order";
-  }
+  el.disabled = loading || !tableVerified;
+  el.setAttribute("aria-busy", String(loading));
+  if (placeOrderLabel)
+    placeOrderLabel.textContent = loading
+      ? "Envoi de la commande…"
+      : "Confirmer la commande";
 }

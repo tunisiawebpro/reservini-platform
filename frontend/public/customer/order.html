@@ -1,145 +1,153 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr" dir="ltr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Checkout — Order</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#faf7f3" />
+    <meta
+      name="description"
+      content="Vérifiez votre panier et confirmez votre commande au restaurant."
+    />
+    <title>Votre commande — Reservini</title>
     <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/ds.css" />
     <link rel="stylesheet" href="/css/customer.css" />
+    <link rel="stylesheet" href="/css/checkout.css" />
   </head>
-  <body>
-    <header>
-      <a href="/" class="brand">Restaurant Platform</a>
-      <nav></nav>
+  <body class="checkout-page">
+    <a class="checkout-skip-link" href="#checkoutMain">Passer à la commande</a>
+    <header class="checkout-header">
+      <div class="checkout-header-inner">
+        <a
+          href="/customer/menu.html"
+          id="backToMenu"
+          class="checkout-back-link"
+          aria-label="Retourner au menu en conservant le panier"
+        >
+          <span aria-hidden="true">←</span>
+          Retour au menu
+        </a>
+        <a href="/" class="checkout-brand" aria-label="Reservini, accueil">
+          <span class="checkout-brand-mark" aria-hidden="true">R</span>
+          <span>Reservini</span>
+        </a>
+      </div>
     </header>
-    <main>
-      <div class="form-card" style="max-width: 600px">
-        <h1 class="page-title">Place Your Order</h1>
-        <p id="restaurantName" style="color: #6b7280; margin-bottom: 1rem"></p>
 
-        <div class="form-group">
-          <label><strong>Order type</strong></label>
-          <div style="display: flex; gap: 1rem; margin-top: 0.5rem">
-            <label
-              style="
-                display: flex;
-                align-items: center;
-                gap: 0.375rem;
-                cursor: pointer;
-              "
-            >
-              <input type="radio" name="orderType" value="dine_in" checked />
-              Dine In
-            </label>
-            <label
-              style="
-                display: flex;
-                align-items: center;
-                gap: 0.375rem;
-                cursor: pointer;
-              "
-            >
-              <input type="radio" name="orderType" value="takeaway" /> Takeaway
-            </label>
+    <main id="checkoutMain" class="checkout-main">
+      <section class="checkout-intro" aria-labelledby="checkoutTitle">
+        <p class="checkout-eyebrow">Dernière étape</p>
+        <h1 id="checkoutTitle">Confirmez votre commande</h1>
+        <p id="restaurantName" class="checkout-restaurant"></p>
+      </section>
+
+      <div class="checkout-grid">
+        <aside class="checkout-summary" aria-labelledby="summaryTitle">
+          <div class="checkout-summary-heading">
+            <div>
+              <p class="checkout-eyebrow">Votre sélection</p>
+              <h2 id="summaryTitle">Résumé de la commande</h2>
+            </div>
+            <span
+              id="cartItemCount"
+              class="checkout-item-count"
+              aria-live="polite"
+            ></span>
           </div>
-        </div>
 
-        <div id="tableTokenGroup" class="form-group">
-          <label for="tableToken"
-            >Table token <span style="color: #dc2626">*</span></label
-          >
-          <input
-            type="text"
-            id="tableToken"
-            placeholder="Scan QR or enter table token"
-            maxlength="100"
-          />
-          <p style="font-size: 0.8rem; color: #6b7280; margin-top: 0.25rem">
-            Find this on your table's QR code.
+          <ul id="cartItemsList" class="checkout-items"></ul>
+
+          <div class="checkout-total">
+            <span>Total des articles</span>
+            <strong id="orderTotal">0,000 TND</strong>
+          </div>
+          <p class="checkout-summary-note">
+            Les éventuels frais supplémentaires sont confirmés par le
+            restaurant.
           </p>
-        </div>
+        </aside>
 
-        <div class="form-group">
-          <label for="customerName"
-            >Your name <span style="color: #dc2626">*</span></label
-          >
-          <input
-            type="text"
-            id="customerName"
-            placeholder="John Doe"
-            maxlength="80"
-          />
-        </div>
-
-        <div class="form-group">
-          <label for="customerPhone">Phone number</label>
-          <input
-            type="tel"
-            id="customerPhone"
-            placeholder="+216 XX XXX XXX"
-            maxlength="30"
-          />
-        </div>
-
-        <div class="form-group">
-          <label for="notes">Special notes</label>
-          <textarea
-            id="notes"
-            rows="3"
-            placeholder="Any allergies or preferences?..."
-            maxlength="500"
-          ></textarea>
-        </div>
-
-        <div
-          id="cartSummary"
-          style="
-            border: 1px solid #e5e7eb;
-            border-radius: 0.5rem;
-            padding: 1rem;
-            margin: 1rem 0;
-            background: #f9fafb;
-          "
+        <form
+          id="checkoutForm"
+          class="checkout-form-card"
+          aria-labelledby="detailsTitle"
+          novalidate
         >
-          <div style="font-weight: 600; margin-bottom: 0.5rem">
-            Order Summary
+          <div class="checkout-form-heading">
+            <span class="checkout-step" aria-hidden="true">1</span>
+            <div>
+              <p class="checkout-eyebrow">Quelques détails</p>
+              <h2 id="detailsTitle">Votre commande est sur place</h2>
+            </div>
           </div>
-          <div
-            id="cartItemsList"
-            style="font-size: 0.9rem; color: #374151; margin-bottom: 0.5rem"
-          ></div>
-          <div
-            style="
-              display: flex;
-              justify-content: space-between;
-              font-weight: 700;
-              font-size: 1.1rem;
-            "
-          >
-            <span>Total</span>
-            <span id="orderTotal">0.000</span>
-          </div>
-        </div>
 
-        <button
-          class="btn btn-primary"
-          id="placeOrderBtn"
-          style="width: 100%; padding: 1rem; font-size: 1.1rem"
-        >
-          Place Order
-        </button>
-        <p
-          id="error"
-          style="
-            color: #dc2626;
-            font-size: 0.9rem;
-            margin-top: 1rem;
-            display: none;
-          "
-        ></p>
+          <p id="tableContext" class="checkout-table-context" role="status">
+            Vérification de votre table…
+          </p>
+
+          <div class="checkout-contact-fields">
+            <div class="checkout-field">
+              <label for="customerName">
+                Votre nom
+                <span class="checkout-optional">Facultatif</span>
+              </label>
+              <input
+                type="text"
+                id="customerName"
+                class="checkout-input"
+                placeholder="Ex. Amel"
+                maxlength="80"
+                autocomplete="name"
+              />
+              <p class="checkout-field-hint">
+                Aide l’équipe à retrouver votre commande.
+              </p>
+            </div>
+
+            <div class="checkout-field">
+              <label for="customerPhone"
+                >Téléphone
+                <span class="checkout-optional">Facultatif</span></label
+              >
+              <input
+                type="tel"
+                id="customerPhone"
+                class="checkout-input"
+                placeholder="+216 20 123 456"
+                maxlength="30"
+                autocomplete="tel"
+                inputmode="tel"
+              />
+            </div>
+          </div>
+
+          <div class="checkout-field">
+            <label for="notes"
+              >Note pour le restaurant
+              <span class="checkout-optional">Facultatif</span></label
+            >
+            <textarea
+              id="notes"
+              class="checkout-input checkout-textarea"
+              rows="3"
+              placeholder="Allergies, préférences ou précision utile…"
+              maxlength="500"
+            ></textarea>
+          </div>
+
+          <p id="error" class="checkout-error" role="alert" hidden></p>
+          <button class="checkout-submit" id="placeOrderBtn" type="submit">
+            <span id="placeOrderLabel">Confirmer la commande</span>
+            <span aria-hidden="true">→</span>
+          </button>
+          <p class="checkout-submit-note">
+            Votre commande sera envoyée à l’équipe du restaurant.
+          </p>
+        </form>
       </div>
     </main>
-    <div id="toast"></div>
+
+    <div id="toast" role="status" aria-live="polite"></div>
     <script type="module" src="/js/customer/order.js"></script>
   </body>
 </html>

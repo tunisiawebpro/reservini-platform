@@ -67,6 +67,8 @@ async function expectError(res, status, code) {
 
 let productA = null;
 let productB = null;
+let tableTokenA = null;
+let tableTokenB = null;
 let ridA = null;
 let ridB = null;
 
@@ -83,13 +85,24 @@ async function makeProduct(rid) {
   return p.rows[0].id;
 }
 
+async function makeTable(rid, label) {
+  const token = crypto.randomBytes(32).toString('base64url');
+  await pool.query(`insert into tables (restaurant_id, label, token) values ($1, $2, $3)`, [
+    rid,
+    label,
+    token,
+  ]);
+  return token;
+}
+
 // Creates a real order through the public API so pricing and events are real.
 async function createOrder(s, productId) {
   const res = await fetch(`${base}/api/v1/public/restaurants/${s}/orders`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'idempotency-key': idem() },
     body: JSON.stringify({
-      orderType: 'takeaway',
+      orderType: 'dine_in',
+      tableToken: s === slug.a ? tableTokenA : tableTokenB,
       customerName: 'Sami',
       items: [{ productId, quantity: 1, optionIds: [] }],
     }),
@@ -125,6 +138,8 @@ before(async () => {
 
   productA = await makeProduct(ridA);
   productB = await makeProduct(ridB);
+  tableTokenA = await makeTable(ridA, 'T1');
+  tableTokenB = await makeTable(ridB, 'T1');
 });
 
 after(async () => {
@@ -140,6 +155,7 @@ after(async () => {
   await pool.query(`delete from restaurant_counters where restaurant_id = any($1::uuid[])`, [ids]);
   await pool.query(`delete from products where restaurant_id = any($1::uuid[])`, [ids]);
   await pool.query(`delete from categories where restaurant_id = any($1::uuid[])`, [ids]);
+  await pool.query(`delete from tables where restaurant_id = any($1::uuid[])`, [ids]);
   await pool.query(`delete from restaurant_members where restaurant_id = any($1::uuid[])`, [ids]);
   await pool.query(`delete from restaurant_settings where restaurant_id = any($1::uuid[])`, [ids]);
   await pool.query(`delete from restaurants where id = any($1::uuid[])`, [ids]);

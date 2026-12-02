@@ -12,6 +12,7 @@ const cookie = {};
 let server;
 let base;
 let productId;
+let tableToken;
 
 async function addUser(label, rid, role) {
   const u = (
@@ -51,6 +52,11 @@ before(async () => {
       [rid.a]
     )
   ).rows[0].id;
+  tableToken = crypto.randomBytes(32).toString('base64url');
+  await pool.query(`insert into tables (restaurant_id, label, token) values ($1, 'T1', $2)`, [
+    rid.a,
+    tableToken,
+  ]);
   productId = (
     await pool.query(
       `insert into products (restaurant_id, category_id, slug, name, price) values ($1, $2, 'p', 'P', '2.000') returning id`,
@@ -79,7 +85,8 @@ const placeOrder = (key = crypto.randomUUID()) =>
     method: 'POST',
     headers: { 'content-type': 'application/json', 'idempotency-key': key },
     body: JSON.stringify({
-      orderType: 'takeaway',
+      orderType: 'dine_in',
+      tableToken,
       customerName: 'Sami',
       items: [{ productId, quantity: 1 }],
     }),

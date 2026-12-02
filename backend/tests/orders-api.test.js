@@ -132,8 +132,9 @@ const post = (s, body, { idem = key(), headers = {} } = {}) =>
     },
     body: JSON.stringify(body),
   });
-const takeaway = (items, extra = {}) => ({
-  orderType: 'takeaway',
+const dineIn = (items, extra = {}) => ({
+  orderType: 'dine_in',
+  tableToken: table.a,
   customerName: 'Sami',
   items,
   ...extra,
@@ -148,7 +149,7 @@ async function expectError(res, status, code) {
 
 test('totals are computed on the server from database prices and snapshotted', async () => {
   const res = await post(slug.a, {
-    ...takeaway([
+    ...dineIn([
       { ...line(ids.coffee, 2, [ids.large, ids.milk]), unitPrice: '0.001' },
       line(ids.tea),
     ]),
@@ -217,22 +218,21 @@ test('dine-in order binds to the scanned table and logs a created event', async 
   assert.equal(paid[0].paid_by_user_id, null);
 });
 
-test('takeaway needs a customer name and ignores a table token', async () => {
+test('public order requests require dine-in and reject takeaway', async () => {
   await expectError(
-    await post(slug.a, { orderType: 'takeaway', items: [line(ids.tea)] }),
+    await post(slug.a, {
+      orderType: 'takeaway',
+      customerName: 'Sami',
+      items: [line(ids.tea)],
+    }),
     400,
     'validation_error'
   );
-  await expectError(
-    await post(slug.a, takeaway([line(ids.tea)], { customerName: '   ' })),
-    400,
-    'validation_error'
-  );
-  const res = await post(slug.a, takeaway([line(ids.tea)], { tableToken: table.a }));
+  const res = await post(slug.a, dineIn([line(ids.tea)], { tableToken: table.a }));
   assert.equal(res.status, 201);
   const { order } = await res.json();
-  assert.equal(order.orderType, 'takeaway');
-  assert.equal(order.tableLabel, null);
+  assert.equal(order.orderType, 'dine_in');
+  assert.equal(order.tableLabel, 'T1');
 });
 
 test('dine-in rejects missing, unknown, foreign and archived table tokens', async () => {
@@ -277,23 +277,23 @@ test('malformed requests are rejected with 400 and create nothing', async () => 
     { customerName: 123 },
   ];
   for (const override of overrides) {
-    const res = await post(slug.a, { ...takeaway(tea), ...override });
+    const res = await post(slug.a, { ...dineIn(tea), ...override });
     assert.equal(res.status, 400, JSON.stringify(override).slice(0, 80));
   }
   assert.equal((await post(slug.a, [])).status, 400);
-  assert.equal((await post(slug.a, takeaway(tea), { idem: null })).status, 400);
-  assert.equal((await post(slug.a, takeaway(tea), { idem: 'abc' })).status, 400);
-  assert.equal((await post(slug.a, takeaway(tea), { idem: 'bad key with spaces!' })).status, 400);
+  assert.equal((await post(slug.a, dineIn(tea), { idem: null })).status, 400);
+  assert.equal((await post(slug.a, dineIn(tea), { idem: 'abc' })).status, 400);
+  assert.equal((await post(slug.a, dineIn(tea), { idem: 'bad key with spaces!' })).status, 400);
   assert.equal(await count(rid.a), start);
 });
 
 test('unavailable, archived, unknown and foreign products are rejected', async () => {
   const start = await count(rid.a);
   for (const productId of [ids.soldout, ids.gone, ids.pizza, crypto.randomUUID()]) {
-    await expectError(await post(slug.a, takeaway([line(productId)])), 422, 'product_unavailable');
+    await expectError(await post(slug.a, dineIn([line(productId)])), 422, 'product_unavailable');
   }
   await expectError(
-    await post(slug.a, takeaway([line(ids.tea), line(ids.soldout)])),
+    await post(slug.a, dineIn([line(ids.tea), line(ids.soldout)])),
     422,
     'product_unavailable'
   );
@@ -311,10 +311,10 @@ test('option rules are enforced on the server', async () => {
     [[ids.huge], 'option_unavailable'],
   ];
   for (const [optionIds, code] of cases) {
-    await expectError(await post(slug.a, takeaway([line(ids.coffee, 1, optionIds)])), 422, code);
+    await expectError(await post(slug.a, dineIn([line(ids.coffee, 1, optionIds)])), 422, code);
   }
   assert.equal(await count(rid.a), start);
-  const ok = await post(slug.a, takeaway([line(ids.coffee, 1, [ids.small])]));
+  const ok = await post(slug.a, dineIn([line(ids.coffee, 1, [ids.small])]));
   assert.equal(ok.status, 201);
 });
 
@@ -324,20 +324,32 @@ test('restaurant settings control which orders are accepted', async () => {
       value,
       rid.a,
     ]);
-  const dineIn = { orderType: 'dine_in', tableToken: table.a, items: [line(ids.tea)] };
+  const dineInRequest = {
+    orderType: 'dine_in',
+    tableToken: table.a,
+    items: [line(ids.tea)],
+  };
   try {
     await set('accepting_orders', false);
-    await expectError(await post(slug.a, takeaway([line(ids.tea)])), 422, 'ordering_closed');
+    await expectError(await post(slug.a, dineIn([line(ids.tea)])), 422, 'ordering_closed');
     await set('accepting_orders', true);
 
     await set('dine_in_enabled', false);
-    await expectError(await post(slug.a, dineIn), 422, 'order_type_disabled');
-    assert.equal((await post(slug.a, takeaway([line(ids.tea)]))).status, 201);
+    await expectError(await post(slug.a, dineInRequest), 422, 'order_type_disabled');
     await set('dine_in_enabled', true);
+    assert.equal((await post(slug.a, dineIn([line(ids.tea)]))).status, 201);
 
-    await set('takeaway_enabled', false);
-    await expectError(await post(slug.a, takeaway([line(ids.tea)])), 422, 'order_type_disabled');
-    assert.equal((await post(slug.a, dineIn)).status, 201);
+    await set('takeaway_enabled', true);
+    await expectError(
+      await post(slug.a, {
+        orderType: 'takeaway',
+        customerName: 'Sami',
+        items: [line(ids.tea)],
+      }),
+      400,
+      'validation_error'
+    );
+    assert.equal((await post(slug.a, dineInRequest)).status, 201);
   } finally {
     await pool.query(
       `update restaurant_settings
@@ -349,8 +361,8 @@ test('restaurant settings control which orders are accepted', async () => {
 });
 
 test('unknown and not-yet-active restaurants give identical 404 responses', async () => {
-  const unknown = await post(`nope-${rand}`, takeaway([line(ids.tea)]));
-  const onboarding = await post(slug.c, takeaway([line(ids.tea)]));
+  const unknown = await post(`nope-${rand}`, dineIn([line(ids.tea)]));
+  const onboarding = await post(slug.c, dineIn([line(ids.tea)]));
   assert.equal(unknown.status, 404);
   assert.equal(onboarding.status, 404);
   assert.deepEqual(await onboarding.json(), await unknown.json());
@@ -361,12 +373,12 @@ test('a retried submission returns the same order instead of creating a duplicat
   const start = await count(rid.a);
   const first = await post(
     slug.a,
-    takeaway([line(ids.coffee, 1, [ids.large, ids.milk, ids.sugar])]),
+    dineIn([line(ids.coffee, 1, [ids.large, ids.milk, ids.sugar])]),
     { idem: k }
   );
   const second = await post(
     slug.a,
-    takeaway([line(ids.coffee, 1, [ids.sugar, ids.milk, ids.large])]),
+    dineIn([line(ids.coffee, 1, [ids.sugar, ids.milk, ids.large])]),
     { idem: k }
   );
   assert.equal(first.status, 201);
@@ -382,7 +394,7 @@ test('a retried submission returns the same order instead of creating a duplicat
 test('simultaneous submissions with one key create exactly one order', async () => {
   const k = key();
   const start = await count(rid.a);
-  const body = takeaway([line(ids.tea, 2)]);
+  const body = dineIn([line(ids.tea, 2)]);
   const results = await Promise.all(
     Array.from({ length: 8 }, () => post(slug.a, body, { idem: k }))
   );
@@ -396,10 +408,10 @@ test('simultaneous submissions with one key create exactly one order', async () 
 
 test('reusing a key with a different payload is rejected', async () => {
   const k = key();
-  assert.equal((await post(slug.a, takeaway([line(ids.tea, 1)]), { idem: k })).status, 201);
+  assert.equal((await post(slug.a, dineIn([line(ids.tea, 1)]), { idem: k })).status, 201);
   const start = await count(rid.a);
   await expectError(
-    await post(slug.a, takeaway([line(ids.tea, 2)]), { idem: k }),
+    await post(slug.a, dineIn([line(ids.tea, 2)]), { idem: k }),
     422,
     'idempotency_key_reused'
   );
@@ -408,8 +420,8 @@ test('reusing a key with a different payload is rejected', async () => {
 
 test('idempotency keys are scoped to a restaurant', async () => {
   const k = key();
-  const a = await post(slug.a, takeaway([line(ids.tea)]), { idem: k });
-  const b = await post(slug.b, takeaway([line(ids.pizza)]), { idem: k });
+  const a = await post(slug.a, dineIn([line(ids.tea)]), { idem: k });
+  const b = await post(slug.b, dineIn([line(ids.pizza)], { tableToken: table.b }), { idem: k });
   assert.equal(a.status, 201);
   assert.equal(b.status, 201);
   assert.notEqual((await a.json()).order.publicToken, (await b.json()).order.publicToken);
@@ -418,7 +430,7 @@ test('idempotency keys are scoped to a restaurant', async () => {
 test('order numbers are sequential and unique per restaurant', async () => {
   const numbers = [];
   for (let i = 0; i < 3; i++) {
-    const res = await post(slug.b, takeaway([line(ids.pizza)]));
+    const res = await post(slug.b, dineIn([line(ids.pizza)], { tableToken: table.b }));
     assert.equal(res.status, 201);
     numbers.push((await res.json()).order.orderNumber);
   }
@@ -426,7 +438,9 @@ test('order numbers are sequential and unique per restaurant', async () => {
   assert.equal(numbers[2], numbers[0] + 2);
 
   const parallel = await Promise.all(
-    Array.from({ length: 6 }, () => post(slug.b, takeaway([line(ids.pizza)])))
+    Array.from({ length: 6 }, () =>
+      post(slug.b, dineIn([line(ids.pizza)], { tableToken: table.b }))
+    )
   );
   const more = [];
   for (const res of parallel) {
@@ -439,7 +453,7 @@ test('order numbers are sequential and unique per restaurant', async () => {
 test('tracking by public token works and leaks no internal or personal data', async () => {
   const res = await post(
     slug.a,
-    takeaway([line(ids.tea)], { customerPhone: '+216 20 123 456', notes: 'no sugar' })
+    dineIn([line(ids.tea)], { customerPhone: '+216 20 123 456', notes: 'no sugar' })
   );
   const { order } = await res.json();
   const tracked = await track(order.publicToken);
@@ -457,7 +471,7 @@ test('tracking by public token works and leaks no internal or personal data', as
 });
 
 test('an order keeps its names and prices after the menu changes', async () => {
-  const res = await post(slug.a, takeaway([line(ids.cake, 2)]));
+  const res = await post(slug.a, dineIn([line(ids.cake, 2)]));
   const { order } = await res.json();
   await pool.query(`update products set price = '9.999', name = 'Renamed' where id = $1`, [
     ids.cake,

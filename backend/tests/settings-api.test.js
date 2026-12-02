@@ -220,12 +220,14 @@ test('the settings really drive the public order behaviour', async () => {
      values ((select id from restaurants where slug = $1), $2, $3, 'Tea', '3.000') returning id`,
     [slug.a, cat.rows[0].id, `p-${crypto.randomBytes(4).toString('hex')}`]
   );
+  const tableToken = crypto.randomBytes(32).toString('base64url');
 
   const res = await fetch(`${base}/api/v1/public/restaurants/${slug.a}/orders`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'idempotency-key': `k-${rand}` },
     body: JSON.stringify({
-      orderType: 'takeaway',
+      orderType: 'dine_in',
+      tableToken,
       customerName: 'Ali',
       items: [{ productId: prod.rows[0].id, quantity: 1, optionIds: [] }],
     }),

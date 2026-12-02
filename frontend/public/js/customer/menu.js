@@ -1,9 +1,9 @@
 // Customer menu: browse, search, pick options, fill the cart, go to checkout.
-import { initLocale, setLocale, getLocale, t } from "/js/core/i18n.js";
-import { enableRipples, reveal, toast } from "/js/core/motion.js";
-import { escapeHtml } from "/js/core/ui.js";
-import { venueFromLocation } from "/js/customer/venue.js";
-import { formatMoney, lineTotal, toMillimes } from "/js/core/money.js";
+import { initLocale, setLocale, getLocale, t } from "../core/i18n.js";
+import { enableRipples, reveal, toast } from "../core/motion.js";
+import { escapeHtml } from "../core/ui.js";
+import { venueFromLocation } from "./venue.js";
+import { formatMoney, lineTotal, toMillimes } from "../core/money.js";
 
 const params = new URLSearchParams(location.search);
 const slug = venueFromLocation(location.pathname, location.search);
@@ -31,19 +31,27 @@ let venue = null;
 let categories = [];
 let cart = [];
 let problemKind = null;
+let tableInfo = null;
+let tableStatus = "missing";
 const previousRestaurantSlug = sessionStorage.getItem("restaurantSlug");
 if (previousRestaurantSlug && previousRestaurantSlug !== slug) {
   sessionStorage.removeItem("cart");
   sessionStorage.removeItem("restaurantSlug");
   sessionStorage.removeItem("tableToken");
+  sessionStorage.removeItem("tableLabel");
+  sessionStorage.removeItem("restaurantName");
 }
 try {
   cart = normalizeCart(JSON.parse(sessionStorage.getItem("cart") || "[]"));
 } catch {
   cart = [];
 }
-if (params.get("table"))
-  sessionStorage.setItem("tableToken", params.get("table"));
+if (params.get("table")) {
+  const token = params.get("table");
+  if (sessionStorage.getItem("tableToken") !== token)
+    sessionStorage.removeItem("tableLabel");
+  sessionStorage.setItem("tableToken", token);
+}
 
 const money = (m) => formatMoney(m, venue?.currency ?? "TND", getLocale());
 const optionIds = (item) =>
@@ -71,6 +79,7 @@ function updateLocaleControls() {
   );
   $("categoryNav").setAttribute("aria-label", t("menu.categories"));
   $("cartBtn").setAttribute("aria-label", t("cart.open"));
+  $("mobileCartBar").setAttribute("aria-label", t("cart.open"));
   $("closeCart").setAttribute("aria-label", t("cart.close"));
   $("scrim").setAttribute("aria-label", t("cart.close"));
   document
@@ -84,6 +93,7 @@ function updateLocaleControls() {
 }
 
 function applyBrand(v) {
+  sessionStorage.setItem("restaurantName", v.name);
   if (/^#[0-9a-fA-F]{6}$/.test(v.brandColor ?? ""))
     document.documentElement.style.setProperty("--venue", v.brandColor);
   document.title = `${v.name} — Menu`;
@@ -117,9 +127,37 @@ function applyBrand(v) {
     <h1 id="venueName" class="venue-title">${escapeHtml(v.name)}</h1>${description ? `<p id="venueTagline" class="venue-subtitle">${description}</p>` : ""}
     ${details ? `<div class="venue-details">${details}</div>` : ""}</div>`;
   $("venueHead").setAttribute("aria-busy", "false");
-  $("closedBanner").hidden = v.acceptingOrders !== false;
-  $("closedBanner").textContent = t("menu.closed");
+  const unavailable = v.acceptingOrders === false || v.dineInEnabled === false;
+  $("closedBanner").hidden = !unavailable;
+  $("closedBanner").textContent = t(
+    v.acceptingOrders === false ? "menu.closed" : "menu.dineInDisabled",
+  );
+  renderTableStatus();
   updateLocaleControls();
+}
+
+function canOrder() {
+  return Boolean(
+    tableInfo &&
+    venue?.acceptingOrders !== false &&
+    venue?.dineInEnabled !== false,
+  );
+}
+
+function renderTableStatus() {
+  const notice = $("tableNotice");
+  notice.hidden = false;
+  const message = tableInfo
+    ? t("menu.tableVerified").replace("{table}", tableInfo.label)
+    : t(
+        tableStatus === "invalid"
+          ? "menu.invalidTable"
+          : tableStatus === "error"
+            ? "menu.tableCheckError"
+            : "menu.scanTable",
+      );
+  notice.classList.toggle("is-ready", Boolean(tableInfo));
+  notice.textContent = message;
 }
 
 function renderMenu() {
@@ -165,20 +203,30 @@ function renderMenu() {
 
 function card(p) {
   const closed = venue.acceptingOrders === false;
-  const off = !p.available || closed;
+  const dineInDisabled = venue.dineInEnabled === false;
+  const tableMissing = !tableInfo;
+  const unavailable = closed || dineInDisabled || tableMissing;
+  const off = !p.available || unavailable;
+  const disabledLabel = !p.available
+    ? "menu.unavailable"
+    : closed
+      ? "menu.closedBadge"
+      : dineInDisabled
+        ? "menu.dineInDisabledBadge"
+        : "menu.scanToOrder";
   const optionGroups = Array.isArray(p.optionGroups) ? p.optionGroups : [];
   const image = p.imageUrl
     ? `<img class="product-image" src="${escapeHtml(p.imageUrl)}" alt="${escapeHtml(p.name)}" loading="lazy" width="480" height="270">`
     : '<div class="product-image product-image-fallback" aria-hidden="true">✦</div>';
   const addLabel = off
-    ? t(closed ? "menu.closedBadge" : "menu.unavailable")
+    ? t(disabledLabel)
     : optionGroups.length
       ? t("menu.chooseOptions")
       : t("cart.add");
   return `<article class="product-card${off ? " is-unavailable" : ""}">
     ${image}<div class="product-copy"><h4 class="product-name">${escapeHtml(p.name)}</h4>
     ${p.description ? `<p class="product-description">${escapeHtml(p.description)}</p>` : '<p class="product-description"></p>'}
-    <div class="product-meta"><span class="product-price">${money(toMillimes(p.price))}</span>${off ? `<span class="product-badge">${escapeHtml(t(closed ? "menu.closedBadge" : "menu.unavailable"))}</span>` : ""}</div>
+    <div class="product-meta"><span class="product-price">${money(toMillimes(p.price))}</span>${off ? `<span class="product-badge">${escapeHtml(t(disabledLabel))}</span>` : ""}</div>
     <button class="btn product-add" type="button" data-add="${escapeHtml(p.id)}" ${off ? "disabled" : ""}>${escapeHtml(addLabel)}</button></div></article>`;
 }
 
@@ -186,6 +234,7 @@ const findProduct = (id) =>
   categories.flatMap((c) => c.products).find((p) => p.id === id);
 
 function addItem(p, options) {
+  if (!canOrder()) return;
   const item = {
     productId: p.id,
     productName: p.name,
@@ -285,7 +334,12 @@ function renderCart() {
   );
   const total = safeCart.reduce((s, c) => s + lineTotal(c), 0n);
   $("cartTotal").textContent = money(total);
-  $("checkout").disabled = !safeCart.length || venue?.acceptingOrders === false;
+  $("mobileCartCount").textContent = String(
+    safeCart.reduce((sum, item) => sum + item.quantity, 0),
+  );
+  $("mobileCartTotal").textContent = money(total);
+  $("mobileCartBar").hidden = !safeCart.length;
+  $("checkout").disabled = !safeCart.length || !canOrder();
   $("cartItems").innerHTML = safeCart.length
     ? safeCart
         .map(
@@ -318,6 +372,7 @@ function toggleDrawer(open) {
   drawer.hidden = !open;
   drawer.setAttribute("aria-hidden", String(!open));
   $("cartBtn").setAttribute("aria-expanded", String(open));
+  $("mobileCartBar").setAttribute("aria-expanded", String(open));
   $("scrim").hidden = !open;
   document.body.classList.toggle("cart-open", open);
   if (open) $("closeCart").focus();
@@ -354,6 +409,7 @@ document.addEventListener("click", (e) => {
   }
 });
 $("cartBtn").addEventListener("click", () => toggleDrawer(true));
+$("mobileCartBar").addEventListener("click", () => toggleDrawer(true));
 $("closeCart").addEventListener("click", () => toggleDrawer(false));
 $("scrim").addEventListener("click", () => toggleDrawer(false));
 document.addEventListener("keydown", (e) => {
@@ -376,7 +432,7 @@ document.addEventListener("keydown", (e) => {
   }
 });
 $("checkout").addEventListener("click", () => {
-  if (cart.length) {
+  if (cart.length && canOrder()) {
     saveCart();
     location.href = "/customer/order.html";
   }
@@ -440,13 +496,23 @@ async function load() {
   enableRipples();
   updateLocaleControls();
   try {
-    const res = await fetch(
-      `/api/v1/public/restaurants/${encodeURIComponent(slug)}/menu`,
-    );
+    const tableToken = sessionStorage.getItem("tableToken") || "";
+    const [res, verifiedTable] = await Promise.all([
+      fetch(`/api/v1/public/restaurants/${encodeURIComponent(slug)}/menu`),
+      verifyTable(tableToken),
+    ]);
     if (!res.ok) throw new Error(String(res.status));
     const data = await res.json();
     venue = data.restaurant;
     categories = data.categories;
+    tableInfo = verifiedTable.table;
+    tableStatus = verifiedTable.status;
+    if (tableInfo) {
+      sessionStorage.setItem("tableLabel", tableInfo.label);
+    } else {
+      sessionStorage.removeItem("tableLabel");
+      if (tableStatus === "invalid") sessionStorage.removeItem("tableToken");
+    }
     if (!setLocale(params.get("lang"))) initLocale(venue.locale || "fr");
     applyBrand(venue);
     renderMenu();
@@ -454,6 +520,23 @@ async function load() {
     reveal();
   } catch (err) {
     showProblem(err.message === "404" ? "missing" : "error");
+  }
+}
+
+async function verifyTable(token) {
+  if (!token) return { status: "missing", table: null };
+  try {
+    const response = await fetch(
+      `/api/v1/public/restaurants/${encodeURIComponent(slug)}/tables/${encodeURIComponent(token)}`,
+    );
+    if (response.status === 404) return { status: "invalid", table: null };
+    if (!response.ok) return { status: "error", table: null };
+    const data = await response.json();
+    if (typeof data?.table?.label !== "string")
+      return { status: "error", table: null };
+    return { status: "verified", table: data.table };
+  } catch {
+    return { status: "error", table: null };
   }
 }
 load();
