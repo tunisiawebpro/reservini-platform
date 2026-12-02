@@ -243,9 +243,14 @@ one-time owner invitation link. To send owner invitations automatically, set
 invited owner creates their account from the emailed link. If SMTP is missing
 or unavailable, the admin page shows a link for manual sharing. Team invitations
 remain manual.
+
 Platform admins can archive a restaurant from the same page. This suspends
 access and public ordering while preserving its menu, members and order history;
 set the restaurant status back to Active to restore access.
+The admin page also lists owners with access and can remove an owner's access
+from one restaurant without deleting the user's account or order history.
+At least one active owner must remain; invite another owner before removing the
+last one.
 
 #### Temporary free demo
 

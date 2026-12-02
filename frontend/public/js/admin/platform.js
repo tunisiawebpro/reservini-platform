@@ -47,6 +47,28 @@ function renderRestaurants() {
               }
             </div>
           </div>
+          <section class="platform-owner-list" aria-label="Owner access">
+            <h4>Owners with access</h4>
+            ${
+              Array.isArray(restaurant.owners) && restaurant.owners.length
+                ? `<ul>${restaurant.owners
+                    .map(
+                      (owner) => `
+                        <li>
+                          <span>${escapeHtml(owner.fullName)} · ${escapeHtml(owner.email)}</span>
+                          <button
+                            class="btn btn-danger remove-owner-access"
+                            type="button"
+                            data-id="${escapeHtml(restaurant.id)}"
+                            data-membership-id="${escapeHtml(owner.membershipId)}"
+                            aria-label="Remove ${escapeHtml(owner.email)} from ${escapeHtml(restaurant.name)}"
+                          >Remove access</button>
+                        </li>`,
+                    )
+                    .join("")}</ul>`
+                : '<p class="muted">No active owner access.</p>'
+            }
+          </section>
           ${
             restaurant.status === "suspended"
               ? '<p class="muted">Activate this restaurant before inviting an owner.</p>'
@@ -153,6 +175,42 @@ container.addEventListener("change", (event) => {
 });
 
 container.addEventListener("click", async (event) => {
+  const removeOwnerButton = event.target.closest(".remove-owner-access");
+  if (removeOwnerButton) {
+    const restaurant = restaurants.find(
+      (item) => item.id === removeOwnerButton.dataset.id,
+    );
+    const owner = restaurant?.owners?.find(
+      (item) => item.membershipId === removeOwnerButton.dataset.membershipId,
+    );
+    if (!restaurant || !owner) return;
+
+    const confirmed = await confirmDialog({
+      title: `Remove ${owner.email} from ${restaurant.name}?`,
+      message:
+        "They will lose access to this café only. Their Reservini account and order history stay. The last active owner cannot be removed; invite another owner first.",
+      danger: true,
+    });
+    if (!confirmed) return;
+
+    removeOwnerButton.disabled = true;
+    try {
+      await api.patch(
+        `/admin/restaurants/${encodeURIComponent(restaurant.id)}/owners/${encodeURIComponent(owner.membershipId)}`,
+        { active: false },
+      );
+      showToast(
+        `${owner.email} no longer has access to ${restaurant.name}`,
+        "success",
+      );
+      await loadRestaurants();
+    } catch (err) {
+      showToast(err.message || "Failed to remove owner access", "error");
+      await loadRestaurants();
+    }
+    return;
+  }
+
   const button = event.target.closest(".archive-restaurant");
   if (!button) return;
   const restaurant = restaurants.find((item) => item.id === button.dataset.id);

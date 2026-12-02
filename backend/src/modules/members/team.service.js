@@ -249,7 +249,14 @@ export async function registerFromInvitation({ restaurantId, token, email, fullN
 }
 
 // Changes the role or the active flag of a member.
-export async function updateMember({ restaurantId, memberId, role, active, actorUserId }) {
+export async function updateMember({
+  restaurantId,
+  memberId,
+  role,
+  active,
+  actorUserId,
+  expectedRole,
+}) {
   const current = await pool.query(
     `select m.id, m.role, m.active, u.id as user_id
        from restaurant_members m
@@ -259,6 +266,7 @@ export async function updateMember({ restaurantId, memberId, role, active, actor
   );
   const member = current.rows[0];
   if (!member) throw notFound();
+  if (expectedRole !== undefined && member.role !== expectedRole) throw notFound();
 
   // A restaurant must always keep at least one active owner, otherwise
   // nobody could administer it and the team would be locked out.

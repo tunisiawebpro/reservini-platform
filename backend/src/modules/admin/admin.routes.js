@@ -1,10 +1,15 @@
 import { Router } from 'express';
 import { pool } from '../../db/pool.js';
 import { requireAuth } from '../../middleware/auth.js';
-import { handler } from '../../utils/http.js';
+import { handler, idParam } from '../../utils/http.js';
 import { AppError } from '../../utils/AppError.js';
 import { isUuid } from '../../utils/validate.js';
-import { inviteMember, parseInviteInput } from '../members/team.service.js';
+import {
+  inviteMember,
+  parseInviteInput,
+  parseMemberPatch,
+  updateMember,
+} from '../members/team.service.js';
 import { env } from '../../config/env.js';
 import { invitationMailer } from '../../services/invitation-email.js';
 
@@ -33,9 +38,18 @@ export function adminRouter() {
     handler(async (req, res) => {
       const found = await pool.query(
         `select r.id, r.slug, r.name, r.status, r.business_type, r.created_at,
-                count(m.id) as member_count
+                count(m.id) as member_count,
+                coalesce(
+                  json_agg(json_build_object(
+                    'membershipId', m.id,
+                    'email', u.email,
+                    'fullName', u.full_name
+                  )) filter (where m.role = 'owner' and m.id is not null),
+                  '[]'::json
+                ) as owners
          from restaurants r
          left join restaurant_members m on m.restaurant_id = r.id and m.active
+         left join users u on u.id = m.user_id
          group by r.id, r.slug, r.name, r.status, r.business_type, r.created_at
          order by r.name`
       );
@@ -126,6 +140,29 @@ export function adminRouter() {
         return;
       }
       res.status(201).json({ invited: false, memberId: result.memberId });
+    })
+  );
+
+  router.patch(
+    '/admin/restaurants/:id/owners/:memberId',
+    requireAuth,
+    requirePlatformAdmin,
+    handler(async (req, res) => {
+      const restaurantId = idParam(req);
+      const memberId = idParam(req, 'memberId');
+      const { role, active } = parseMemberPatch(req.body);
+      if (role !== undefined || active !== false) {
+        throw new AppError(400, 'validation_error', 'Only owner access can be removed');
+      }
+
+      await updateMember({
+        restaurantId,
+        memberId,
+        active: false,
+        expectedRole: 'owner',
+        actorUserId: req.user.id,
+      });
+      res.json({ accessRemoved: true });
     })
   );
 

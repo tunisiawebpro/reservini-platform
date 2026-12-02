@@ -10,6 +10,7 @@ const password = 'branding-test-password';
 const created = { users: [], restaurants: [] };
 const slug = {};
 const cookie = {};
+const users = {};
 let server;
 let base;
 
@@ -64,10 +65,14 @@ before(async () => {
   const a = await addRestaurant('a');
   const b = await addRestaurant('b', 'active', 'restaurant');
   const owner = await addUser('owner-a');
+  const secondOwner = await addUser('owner-a-second');
   const staff = await addUser('staff-a');
   const ownerB = await addUser('owner-b');
   const admin = await addUser('admin', true);
+  users.owner = owner;
+  users.secondOwner = secondOwner;
   await addMember(a, owner.id, 'owner');
+  await addMember(a, secondOwner.id, 'owner');
   await addMember(a, staff.id, 'staff');
   await addMember(b, ownerB.id, 'owner');
   cookie.owner = await login(owner);
@@ -285,4 +290,45 @@ test('platform admin ids are validated and the list shows venue type', async () 
   const list = await (await api('GET', '/admin/restaurants', cookie.admin)).json();
   const mine = list.restaurants.find((r) => r.slug === slug.a);
   assert.equal(mine.business_type, 'cafe');
+});
+
+test('platform admin can remove cafe owner access without deleting the account', async () => {
+  const restaurants = await (await api('GET', '/admin/restaurants', cookie.admin)).json();
+  const restaurant = restaurants.restaurants.find((item) => item.slug === slug.a);
+  assert.equal(restaurant.owners.length, 2);
+
+  const owner = restaurant.owners.find((item) => item.email === users.owner.email);
+  const path = `/admin/restaurants/${restaurant.id}/owners/${owner.membershipId}`;
+  assert.equal((await api('PATCH', path, cookie.owner, { active: false })).status, 403);
+  assert.equal((await api('PATCH', path, cookie.admin, { active: true })).status, 400);
+
+  const removed = await api('PATCH', path, cookie.admin, { active: false });
+  assert.equal(removed.status, 200);
+  assert.deepEqual(await removed.json(), { accessRemoved: true });
+
+  const account = await pool.query('select id from users where id = $1', [users.owner.id]);
+  assert.equal(account.rowCount, 1);
+  const membership = await pool.query(
+    `select active from restaurant_members
+      where restaurant_id = $1 and user_id = $2`,
+    [restaurant.id, users.owner.id]
+  );
+  assert.equal(membership.rows[0].active, false);
+
+  const updatedList = await (await api('GET', '/admin/restaurants', cookie.admin)).json();
+  const updatedRestaurant = updatedList.restaurants.find((item) => item.id === restaurant.id);
+  assert.deepEqual(
+    updatedRestaurant.owners.map((item) => item.email),
+    [users.secondOwner.email]
+  );
+
+  const lastOwner = updatedRestaurant.owners[0];
+  const lastOwnerResult = await api(
+    'PATCH',
+    `/admin/restaurants/${restaurant.id}/owners/${lastOwner.membershipId}`,
+    cookie.admin,
+    { active: false }
+  );
+  assert.equal(lastOwnerResult.status, 409);
+  assert.equal((await lastOwnerResult.json()).error.code, 'last_owner');
 });
