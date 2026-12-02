@@ -19,9 +19,13 @@
 }
 .platform-restaurant-summary {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(180px, 240px);
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
   gap: var(--s4);
   align-items: center;
+}
+.platform-restaurant-actions {
+  display: grid;
+  gap: var(--s2);
 }
 .platform-restaurant-summary h3,
 .platform-restaurant-summary p {

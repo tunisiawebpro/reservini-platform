@@ -9,6 +9,10 @@ const imageStorageProvider = process.env.IMAGE_STORAGE_PROVIDER ?? 'local';
 const cloudinaryCloudName = process.env.CLOUDINARY_CLOUD_NAME ?? '';
 const cloudinaryApiKey = process.env.CLOUDINARY_API_KEY ?? '';
 const cloudinaryApiSecret = process.env.CLOUDINARY_API_SECRET ?? '';
+const smtpUser = process.env.SMTP_USER ?? '';
+const smtpPass = (process.env.SMTP_PASS ?? '').replace(/\s/g, '');
+const emailFrom = process.env.EMAIL_FROM || (smtpUser ? `Reservini <${smtpUser}>` : '');
+const smtpPort = Number(process.env.SMTP_PORT ?? 587);
 
 if (!Number.isSafeInteger(trustProxyHops) || trustProxyHops < 0) {
   throw new Error('TRUST_PROXY_HOPS must be a non-negative integer');
@@ -48,6 +52,13 @@ export const env = {
     cloudName: cloudinaryCloudName,
     apiKey: cloudinaryApiKey,
     apiSecret: cloudinaryApiSecret,
+  },
+  email: {
+    smtpHost: process.env.SMTP_HOST ?? 'smtp.gmail.com',
+    smtpPort,
+    smtpUser,
+    smtpPass,
+    from: emailFrom,
   },
   // A comma separated list of browser origins that may call the API. The
   // first entry stays the canonical origin used for CSRF origin checks.

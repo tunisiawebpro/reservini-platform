@@ -5,6 +5,8 @@ import { handler } from '../../utils/http.js';
 import { AppError } from '../../utils/AppError.js';
 import { isUuid } from '../../utils/validate.js';
 import { inviteMember, parseInviteInput } from '../members/team.service.js';
+import { env } from '../../config/env.js';
+import { invitationMailer } from '../../services/invitation-email.js';
 
 const BUSINESS_TYPES = ['restaurant', 'cafe', 'lounge', 'snack', 'bakery', 'other'];
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -85,9 +87,10 @@ export function adminRouter() {
     requirePlatformAdmin,
     handler(async (req, res) => {
       if (!isUuid(req.params.id)) throw new AppError(404, 'not_found', 'Restaurant not found');
-      const restaurant = await pool.query('select id, status from restaurants where id = $1', [
-        req.params.id,
-      ]);
+      const restaurant = await pool.query(
+        'select id, status, name, slug from restaurants where id = $1',
+        [req.params.id]
+      );
       if (!restaurant.rows[0]) throw new AppError(404, 'not_found', 'Restaurant not found');
       if (restaurant.rows[0].status === 'suspended') {
         throw new AppError(
@@ -105,7 +108,21 @@ export function adminRouter() {
         actorUserId: req.user.id,
       });
       if (result.invited) {
-        res.status(201).json({ invited: true, invitation: result.invitation });
+        const invitationUrl = new URL('/invite.html', env.appOrigin);
+        invitationUrl.searchParams.set('slug', restaurant.rows[0].slug);
+        invitationUrl.searchParams.set('token', result.invitation.token);
+        const delivery = await invitationMailer.send({
+          to: email,
+          restaurantName: restaurant.rows[0].name,
+          role: 'owner',
+          invitationUrl: invitationUrl.href,
+        });
+        res.status(201).json({
+          invited: true,
+          emailSent: delivery.sent,
+          emailIssue: delivery.reason ?? null,
+          invitation: result.invitation,
+        });
         return;
       }
       res.status(201).json({ invited: false, memberId: result.memberId });

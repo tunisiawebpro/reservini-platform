@@ -1,5 +1,6 @@
 import { api } from "/js/core/api.js";
 import { showToast, escapeHtml } from "/js/core/ui.js";
+import { confirmDialog } from "/js/core/motion.js";
 
 const container = document.getElementById("restaurantsContainer");
 const error = document.getElementById("error");
@@ -30,13 +31,20 @@ function renderRestaurants() {
               <p class="muted">/${escapeHtml(restaurant.slug)} · ${escapeHtml(restaurant.business_type)}</p>
               <p class="muted">Status: ${escapeHtml(restaurant.status)} · Active members: ${escapeHtml(restaurant.member_count)}</p>
             </div>
-            <div class="field">
-              <label for="status-${escapeHtml(restaurant.id)}">Restaurant status</label>
-              <select class="input status-select" id="status-${escapeHtml(restaurant.id)}" data-id="${escapeHtml(restaurant.id)}">
-                <option value="onboarding" ${restaurant.status === "onboarding" ? "selected" : ""}>Onboarding</option>
-                <option value="active" ${restaurant.status === "active" ? "selected" : ""}>Active</option>
-                <option value="suspended" ${restaurant.status === "suspended" ? "selected" : ""}>Suspended</option>
-              </select>
+            <div class="platform-restaurant-actions">
+              <div class="field">
+                <label for="status-${escapeHtml(restaurant.id)}">Restaurant status</label>
+                <select class="input status-select" id="status-${escapeHtml(restaurant.id)}" data-id="${escapeHtml(restaurant.id)}">
+                  <option value="onboarding" ${restaurant.status === "onboarding" ? "selected" : ""}>Onboarding</option>
+                  <option value="active" ${restaurant.status === "active" ? "selected" : ""}>Active</option>
+                  <option value="suspended" ${restaurant.status === "suspended" ? "selected" : ""}>Suspended</option>
+                </select>
+              </div>
+              ${
+                restaurant.status === "suspended"
+                  ? '<p class="muted">Archived; data and order history are preserved. Set status to Active to restore access.</p>'
+                  : `<button class="btn btn-danger archive-restaurant" type="button" data-id="${escapeHtml(restaurant.id)}">Archive restaurant</button>`
+              }
             </div>
           </div>
           ${
@@ -84,15 +92,25 @@ async function updateRestaurantStatus(id, status) {
 function showOwnerInvitation(resultElement, restaurant, result) {
   resultElement.replaceChildren();
   if (!result.invited) {
-    showMessage(resultElement, "The existing account was added as an owner.");
+    showMessage(
+      resultElement,
+      "This email already has an account and was added as an owner. They can sign in now.",
+    );
     return;
   }
 
   const message = document.createElement("span");
-  message.textContent = "Share this one-time invitation link with the owner: ";
+  message.textContent = result.emailSent
+    ? `Invitation email sent to ${result.invitation.email}. Backup link: `
+    : result.emailIssue === "delivery_failed"
+      ? `Invitation created, but email delivery failed for ${result.invitation.email}. Check Gmail SMTP settings or share this link manually: `
+      : `Gmail SMTP is not configured. Invitation created for ${result.invitation.email}; share this link manually: `;
+  resultElement.classList.toggle("error", !result.emailSent);
   const link = document.createElement("a");
   link.href = `/invite.html?slug=${encodeURIComponent(restaurant.slug)}&token=${encodeURIComponent(result.invitation.token)}`;
-  link.textContent = "Open owner invitation";
+  link.textContent = result.emailSent
+    ? "Open backup invitation link"
+    : "Open invitation link";
   link.rel = "noreferrer";
   resultElement.append(message, link);
   resultElement.hidden = false;
@@ -132,6 +150,33 @@ createForm.addEventListener("submit", async (event) => {
 container.addEventListener("change", (event) => {
   const select = event.target.closest(".status-select");
   if (select) updateRestaurantStatus(select.dataset.id, select.value);
+});
+
+container.addEventListener("click", async (event) => {
+  const button = event.target.closest(".archive-restaurant");
+  if (!button) return;
+  const restaurant = restaurants.find((item) => item.id === button.dataset.id);
+  if (!restaurant) return;
+
+  const confirmed = await confirmDialog({
+    title: `Archive ${restaurant.name}?`,
+    message:
+      "This suspends the restaurant and hides it from its owner's dashboard. Existing menu, members and order history are preserved. You can reactivate it later from Restaurant status.",
+    danger: true,
+  });
+  if (!confirmed) return;
+
+  button.disabled = true;
+  try {
+    await api.patch(`/admin/restaurants/${encodeURIComponent(restaurant.id)}`, {
+      status: "suspended",
+    });
+    showToast("Restaurant archived; data preserved", "success");
+    await loadRestaurants();
+  } catch (err) {
+    showToast(err.message || "Failed to archive restaurant", "error");
+    await loadRestaurants();
+  }
 });
 
 container.addEventListener("submit", async (event) => {

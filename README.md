@@ -40,8 +40,9 @@ and decide on the following operational integrations:
   instance or replace it with a shared event transport before scaling to
   multiple instances.
 - Payments are recorded by staff; no online payment provider is integrated.
-- Team invitation tokens are returned to the inviter to share manually; email
-  delivery is not configured.
+- Team invitations remain manual. Platform owner invitations are emailed
+  automatically when Gmail SMTP is configured; if delivery is unavailable, the
+  admin page displays the one-time link for manual sharing.
 - The database-backed integration suite requires PostgreSQL 17 and a database
   ending in `_test`. Docker Desktop must be running for the documented local
   setup.
@@ -142,6 +143,11 @@ Copy `backend/.env.example` to `backend/.env`:
 | `CLOUDINARY_CLOUD_NAME` | - | Required when Cloudinary image storage is enabled |
 | `CLOUDINARY_API_KEY` | - | Required when Cloudinary image storage is enabled |
 | `CLOUDINARY_API_SECRET` | - | Required when Cloudinary image storage is enabled; keep secret |
+| `SMTP_HOST` | `smtp.gmail.com` | Gmail SMTP host for automatic owner invitations |
+| `SMTP_PORT` | `587` | Gmail SMTP STARTTLS port |
+| `SMTP_USER` | - | Sender Gmail address |
+| `SMTP_PASS` | - | Google App Password; keep secret |
+| `EMAIL_FROM` | `Reservini <SMTP_USER>` | Optional matching sender display name and address |
 | `SESSION_TTL_HOURS` | `12` | Session lifetime |
 | `LOGIN_RATE_LIMIT` | `10` | Login attempts per IP per 15 minutes |
 | `ORDER_RATE_LIMIT` | `30` | Public orders per IP per 10 minutes |
@@ -230,9 +236,16 @@ web service's private Shell. Set `BOOTSTRAP_ADMIN_EMAIL` and
 `npm run bootstrap:admin`. Do not add these bootstrap variables to the permanent
 service environment or run demo seeding in production. Sign in to the platform
 admin page at `/admin/platform.html` to create a restaurant and share its
-one-time owner invitation link. Invitations expire after 72 hours. The invited
-owner creates their account from that link; team invitations are manual by
-design for this first release.
+one-time owner invitation link. To send owner invitations automatically, set
+`SMTP_USER` to the Gmail account, `SMTP_PASS` to its Google App Password, and
+`EMAIL_FROM` to a matching sender in the Render environment. Gmail requires
+2-Step Verification for App Passwords. Invitations expire after 72 hours. The
+invited owner creates their account from the emailed link. If SMTP is missing
+or unavailable, the admin page shows a link for manual sharing. Team invitations
+remain manual.
+Platform admins can archive a restaurant from the same page. This suspends
+access and public ordering while preserving its menu, members and order history;
+set the restaurant status back to Active to restore access.
 
 #### Temporary free demo
 

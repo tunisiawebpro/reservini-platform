@@ -1,34 +1,34 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="referrer" content="no-referrer" />
-    <title>Accept restaurant invitation</title>
+    <title>Invitation au restaurant — Reservini</title>
     <link rel="stylesheet" href="/css/ds.css" />
     <link rel="stylesheet" href="/css/home.css" />
   </head>
   <body>
     <main class="login-wrap">
       <section class="card login-card">
-        <a class="muted" href="/login.html">← Professional sign in</a>
+        <a class="muted" href="/login.html">← Connexion à Reservini</a>
         <div>
-          <p class="muted">Restaurant team</p>
-          <h1>You're invited</h1>
+          <p class="muted">Équipe du restaurant</p>
+          <h1>Vous êtes invité(e)</h1>
           <p id="invitationVenue" class="muted"></p>
         </div>
         <div class="row">
           <button class="btn" id="registerTab" type="button">
-            Create account
+            Créer un compte
           </button>
           <button class="btn btn-ghost" id="loginTab" type="button">
-            I already have an account
+            J’ai déjà un compte
           </button>
         </div>
 
         <form id="registerForm" class="stack">
           <div class="field">
-            <label for="registerName">Full name</label>
+            <label for="registerName">Nom complet</label>
             <input
               class="input"
               id="registerName"
@@ -39,7 +39,7 @@
             />
           </div>
           <div class="field">
-            <label for="registerEmail">Invited email</label>
+            <label for="registerEmail">Adresse e-mail invitée</label>
             <input
               class="input"
               id="registerEmail"
@@ -51,7 +51,7 @@
             />
           </div>
           <div class="field">
-            <label for="registerPassword">Create password</label>
+            <label for="registerPassword">Créer un mot de passe</label>
             <input
               class="input"
               id="registerPassword"
@@ -62,15 +62,16 @@
               autocomplete="new-password"
               required
             />
+            <small class="muted">8 caractères minimum.</small>
           </div>
           <button class="btn" id="registerBtn" type="submit">
-            Create account and join
+            Créer mon compte et rejoindre
           </button>
         </form>
 
         <form id="loginForm" class="stack" hidden>
           <div class="field">
-            <label for="loginEmail">Email</label>
+            <label for="loginEmail">Adresse e-mail</label>
             <input
               class="input"
               id="loginEmail"
@@ -82,7 +83,7 @@
             />
           </div>
           <div class="field">
-            <label for="loginPassword">Password</label>
+            <label for="loginPassword">Mot de passe</label>
             <input
               class="input"
               id="loginPassword"
@@ -94,7 +95,7 @@
             />
           </div>
           <button class="btn" id="acceptBtn" type="submit">
-            Sign in and accept invitation
+            Se connecter et accepter l’invitation
           </button>
         </form>
 

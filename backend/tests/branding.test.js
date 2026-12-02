@@ -204,7 +204,10 @@ test('platform admin creates a venue; others cannot; duplicates and bad input fa
     { email: ownerEmail }
   );
   assert.equal(invitationResponse.status, 201);
-  const { invitation } = await invitationResponse.json();
+  const invitationResult = await invitationResponse.json();
+  assert.equal(invitationResult.emailSent, false);
+  assert.equal(invitationResult.emailIssue, 'not_configured');
+  const { invitation } = invitationResult;
   assert.equal(invitation.role, 'owner');
   const registration = await api(
     'POST',
@@ -250,6 +253,21 @@ test('platform admin creates a venue; others cannot; duplicates and bad input fa
   }
   const pub = await fetch(`${base}/api/v1/public/restaurants/${s}/menu`);
   assert.equal(pub.status, 404);
+  assert.equal(
+    (await api('PATCH', `/admin/restaurants/${restaurant.id}`, cookie.admin, { status: 'active' }))
+      .status,
+    200
+  );
+  assert.equal((await fetch(`${base}/api/v1/public/restaurants/${s}/menu`)).status, 200);
+  assert.equal(
+    (
+      await api('PATCH', `/admin/restaurants/${restaurant.id}`, cookie.admin, {
+        status: 'suspended',
+      })
+    ).status,
+    200
+  );
+  assert.equal((await fetch(`${base}/api/v1/public/restaurants/${s}/menu`)).status, 404);
   assert.equal(
     (await api('PATCH', `/admin/restaurants/${restaurant.id}`, cookie.admin, { status: 'active' }))
       .status,

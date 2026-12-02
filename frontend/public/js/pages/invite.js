@@ -11,7 +11,7 @@ const registerTab = document.getElementById("registerTab");
 const loginTab = document.getElementById("loginTab");
 
 document.getElementById("invitationVenue").textContent = slug
-  ? `Invitation for ${slug}`
+  ? `Invitation pour ${slug}`
   : "";
 
 function showMessage(element, text) {
@@ -31,7 +31,7 @@ function setMode(mode) {
 
 function ensureInvitation() {
   if (slug && token.length >= 32 && token.length <= 100) return true;
-  showMessage(error, "This invitation link is incomplete or invalid.");
+  showMessage(error, "Ce lien d’invitation est incomplet ou invalide.");
   registerTab.disabled = true;
   loginTab.disabled = true;
   registerForm.hidden = true;
@@ -45,7 +45,7 @@ async function signIn(email, password) {
     return true;
   } catch (err) {
     if (err.status === 401) {
-      showMessage(error, "Email or password is incorrect.");
+      showMessage(error, "Adresse e-mail ou mot de passe incorrect.");
       return false;
     }
     throw err;
@@ -80,7 +80,10 @@ registerForm.addEventListener("submit", async (event) => {
     if (!(await signIn(email, password))) {
       setMode("login");
       document.getElementById("loginEmail").value = email;
-      showMessage(message, "Your account was created. Sign in to continue.");
+      showMessage(
+        message,
+        "Votre compte est créé. Connectez-vous pour continuer.",
+      );
       return;
     }
     window.location.href = `/dashboard.html?slug=${encodeURIComponent(slug)}`;
@@ -90,7 +93,7 @@ registerForm.addEventListener("submit", async (event) => {
       document.getElementById("loginEmail").value = email;
       showMessage(
         message,
-        "This email already has an account. Sign in to accept the invitation.",
+        "Cette adresse a déjà un compte. Connectez-vous pour accepter l’invitation.",
       );
     } else {
       if (accountCreated) {
@@ -98,10 +101,10 @@ registerForm.addEventListener("submit", async (event) => {
         document.getElementById("loginEmail").value = email;
         showMessage(
           error,
-          "Your account was created, but automatic sign in failed. Sign in to continue.",
+          "Votre compte est créé, mais la connexion automatique a échoué. Connectez-vous pour continuer.",
         );
       } else {
-        showMessage(error, err.message || "Could not create your account.");
+        showMessage(error, err.message || "Impossible de créer votre compte.");
       }
     }
   } finally {
@@ -127,7 +130,10 @@ loginForm.addEventListener("submit", async (event) => {
     );
     window.location.href = `/dashboard.html?slug=${encodeURIComponent(slug)}`;
   } catch (err) {
-    showMessage(error, err.message || "Could not accept this invitation.");
+    showMessage(
+      error,
+      err.message || "Impossible d’accepter cette invitation.",
+    );
   } finally {
     button.disabled = false;
   }
