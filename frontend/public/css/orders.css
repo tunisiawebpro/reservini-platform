@@ -68,6 +68,44 @@ body.orders-page {
   font-size: 0.95rem;
 }
 
+.orders-heading-tools {
+  display: grid;
+  justify-items: end;
+  gap: 10px;
+}
+
+.orders-dashboard-link {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 13px;
+  border: 1px solid #dce3ee;
+  border-radius: 9px;
+  background: #fff;
+  color: #43536e;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.orders-dashboard-link:hover {
+  border-color: #cbd6e8;
+  background: #f7f9fc;
+  color: #315eb7;
+  text-decoration: none;
+}
+
+.orders-dashboard-link span {
+  color: #315eb7;
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
 .orders-venue {
   display: grid;
   gap: 3px;
@@ -415,6 +453,15 @@ body.orders-page {
     flex-direction: column;
     gap: 16px;
     margin-bottom: 18px;
+  }
+
+  .orders-heading-tools {
+    width: 100%;
+    justify-items: stretch;
+  }
+
+  .orders-dashboard-link {
+    justify-content: center;
   }
 
   .orders-venue {

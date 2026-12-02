@@ -1,0 +1,450 @@
+.dashboard-page {
+  min-height: 100vh;
+  background:
+    radial-gradient(
+      ellipse at 92% 5%,
+      rgb(223 233 255 / 62%),
+      transparent 31rem
+    ),
+    #f5f7fb;
+  color: #172033;
+}
+
+.dashboard-page [hidden] {
+  display: none !important;
+}
+
+.dashboard-header {
+  min-height: 68px;
+  padding: 0 clamp(20px, 5vw, 72px);
+  border-bottom: 1px solid #e5e9f1;
+  background: rgb(255 255 255 / 88%);
+  box-shadow: 0 3px 14px rgb(23 32 51 / 4%);
+}
+
+.dashboard-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #1c2940;
+  font-size: 1.05rem;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  text-decoration: none;
+}
+
+.dashboard-brand:hover {
+  text-decoration: none;
+}
+
+.dashboard-brand-mark,
+.dashboard-card-icon,
+.dashboard-empty-icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 12px;
+  background: #eaf0ff;
+  color: #365fba;
+  font-weight: 800;
+}
+
+.dashboard-brand-mark {
+  width: 35px;
+  height: 35px;
+  border-radius: 11px;
+  background: #315eb7;
+  color: #fff;
+  font-size: 0.9rem;
+}
+
+.dashboard-page .dashboard-signout {
+  padding: 9px 13px;
+  border: 1px solid #e0e5ee;
+  border-radius: 9px;
+  color: #59667b;
+  font-size: 0.85rem;
+  font-weight: 650;
+  text-decoration: none;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.dashboard-page .dashboard-signout:hover {
+  border-color: #cbd4e3;
+  background: #f7f9fc;
+  color: #263650;
+}
+
+.dashboard-main {
+  width: min(1120px, calc(100% - 40px));
+  max-width: none;
+  margin: 42px auto 72px;
+  padding: 0;
+}
+
+.dashboard-welcome {
+  position: relative;
+  display: flex;
+  min-height: 214px;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+  padding: clamp(26px, 5vw, 52px);
+  border: 1px solid #e1e8f4;
+  border-radius: 22px;
+  background: linear-gradient(118deg, #fff 2%, #f6f8ff 68%, #edf2ff 100%);
+  box-shadow: 0 12px 35px rgb(33 55 95 / 6%);
+}
+
+.dashboard-welcome > div:first-child {
+  position: relative;
+  z-index: 1;
+  max-width: 700px;
+}
+
+.dashboard-eyebrow,
+.dashboard-card-kicker {
+  margin: 0 0 8px;
+  color: #66748c;
+  font-size: 0.7rem;
+  font-weight: 750;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.dashboard-welcome h1 {
+  max-width: 650px;
+  margin: 0;
+  color: #19263d;
+  font-size: clamp(1.8rem, 4vw, 2.65rem);
+  letter-spacing: -0.055em;
+  line-height: 1.12;
+}
+
+.dashboard-intro {
+  max-width: 600px;
+  margin: 13px 0 0;
+  color: #69768c;
+  font-size: 0.98rem;
+  line-height: 1.65;
+}
+
+.dashboard-welcome-mark {
+  position: absolute;
+  top: 50%;
+  right: clamp(24px, 6vw, 72px);
+  display: grid;
+  width: clamp(110px, 17vw, 180px);
+  height: clamp(110px, 17vw, 180px);
+  place-items: center;
+  border: 1px solid rgb(67 103 177 / 12%);
+  border-radius: 42px;
+  background: rgb(255 255 255 / 56%);
+  color: rgb(49 94 183 / 10%);
+  font-size: clamp(4rem, 8vw, 7rem);
+  font-weight: 850;
+  transform: translateY(-50%) rotate(9deg);
+}
+
+.dashboard-restaurants {
+  margin-top: 40px;
+}
+
+.dashboard-section-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.dashboard-section-heading .dashboard-eyebrow {
+  margin-bottom: 5px;
+}
+
+.dashboard-section-heading h2 {
+  margin: 0;
+  color: #202d43;
+  font-size: clamp(1.3rem, 2.7vw, 1.65rem);
+  letter-spacing: -0.04em;
+}
+
+.dashboard-count {
+  padding: 7px 11px;
+  border: 1px solid #e1e6ef;
+  border-radius: 999px;
+  background: #fff;
+  color: #66738a;
+  font-size: 0.78rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 18px;
+}
+
+.dashboard-restaurant-card,
+.dashboard-admin-card,
+.dashboard-empty {
+  min-width: 0;
+  border: 1px solid #e2e7f0;
+  border-radius: 17px;
+  background: #fff;
+  box-shadow: 0 7px 22px rgb(33 55 95 / 4%);
+}
+
+.dashboard-restaurant-card,
+.dashboard-admin-card {
+  display: flex;
+  flex-direction: column;
+  padding: 21px;
+  transition:
+    box-shadow 160ms ease,
+    transform 160ms ease,
+    border-color 160ms ease;
+}
+
+.dashboard-restaurant-card:hover,
+.dashboard-admin-card:hover {
+  transform: translateY(-2px);
+  border-color: #d3dced;
+  box-shadow: 0 13px 30px rgb(33 55 95 / 9%);
+}
+
+.dashboard-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dashboard-card-icon {
+  width: 43px;
+  height: 43px;
+  border-radius: 13px;
+  font-size: 1rem;
+}
+
+.dashboard-role {
+  padding: 6px 9px;
+  border-radius: 999px;
+  background: #f1f4f9;
+  color: #66738a;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.dashboard-card-copy {
+  margin-top: 19px;
+}
+
+.dashboard-card-copy .dashboard-card-kicker {
+  margin-bottom: 5px;
+  font-size: 0.64rem;
+}
+
+.dashboard-card-copy h3 {
+  overflow-wrap: anywhere;
+  margin: 0;
+  color: #202d43;
+  font-size: 1.15rem;
+  letter-spacing: -0.025em;
+}
+
+.dashboard-card-copy p:last-child {
+  min-height: 42px;
+  margin: 7px 0 0;
+  color: #758096;
+  font-size: 0.83rem;
+  line-height: 1.55;
+}
+
+.dashboard-card-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin-top: auto;
+  padding-top: 19px;
+}
+
+.dashboard-action {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 11px;
+  border: 1px solid #e0e6f0;
+  border-radius: 9px;
+  background: #fff;
+  color: #4b5870;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.dashboard-action:hover {
+  border-color: #c9d4e6;
+  background: #f7f9fc;
+  color: #2f466e;
+  text-decoration: none;
+}
+
+.dashboard-action-primary {
+  grid-column: 1 / -1;
+  min-height: 44px;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-color: #315eb7;
+  background: #315eb7;
+  color: #fff;
+}
+
+.dashboard-action-primary:hover {
+  border-color: #244b99;
+  background: #244b99;
+  color: #fff;
+}
+
+.dashboard-admin-card {
+  border-color: #d4e0fa;
+  background: linear-gradient(150deg, #f8faff, #fff 80%);
+}
+
+.dashboard-admin-icon {
+  background: #e9efff;
+  color: #315eb7;
+}
+
+.dashboard-action-admin {
+  justify-content: space-between;
+  margin-top: 14px;
+  border-color: #d3def3;
+  background: #edf2ff;
+  color: #315eb7;
+}
+
+.dashboard-action-admin:hover {
+  background: #e0e9ff;
+  color: #244b99;
+}
+
+.dashboard-empty {
+  grid-column: 1 / -1;
+  display: grid;
+  justify-items: center;
+  padding: 42px 22px;
+  text-align: center;
+}
+
+.dashboard-empty-icon {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 13px;
+  border-radius: 15px;
+  font-size: 1.15rem;
+}
+
+.dashboard-empty h3 {
+  margin: 0;
+  color: #29364d;
+  font-size: 1rem;
+}
+
+.dashboard-empty p {
+  max-width: 420px;
+  margin: 7px 0 0;
+  color: #748096;
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+
+.dashboard-error {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border: 1px solid #f1c8c5;
+  border-radius: 10px;
+  background: #fff5f4;
+  color: #a63d38;
+  font-size: 0.88rem;
+}
+
+.dashboard-page a:focus-visible {
+  outline: 3px solid rgb(59 109 217 / 28%);
+  outline-offset: 3px;
+}
+
+@media (max-width: 620px) {
+  .dashboard-header {
+    min-height: 60px;
+    padding: 0 16px;
+  }
+
+  .dashboard-main {
+    width: calc(100% - 28px);
+    margin: 22px auto 44px;
+  }
+
+  .dashboard-welcome {
+    min-height: 0;
+    padding: 27px 22px;
+    border-radius: 17px;
+  }
+
+  .dashboard-welcome > div:first-child {
+    max-width: 100%;
+  }
+
+  .dashboard-welcome-mark {
+    display: none;
+  }
+
+  .dashboard-welcome h1 {
+    max-width: 400px;
+    font-size: clamp(1.7rem, 8vw, 2.15rem);
+  }
+
+  .dashboard-intro {
+    max-width: 420px;
+    font-size: 0.88rem;
+  }
+
+  .dashboard-restaurants {
+    margin-top: 30px;
+  }
+
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .dashboard-restaurant-card,
+  .dashboard-admin-card {
+    padding: 18px;
+  }
+
+  .dashboard-card-copy p:last-child {
+    min-height: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-restaurant-card,
+  .dashboard-admin-card,
+  .dashboard-action,
+  .dashboard-signout {
+    transition: none;
+  }
+}

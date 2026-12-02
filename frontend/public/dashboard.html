@@ -1,31 +1,56 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Restaurant Platform — Dashboard</title>
+    <meta
+      name="description"
+      content="Gérez vos restaurants, commandes, menus et cartes QR/NFC depuis Reservini."
+    />
+    <title>Tableau de bord — Reservini</title>
     <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/dashboard.css" />
   </head>
-  <body>
-    <header>
-      <a href="/" class="brand">Restaurant Platform</a>
-      <nav>
-        <a href="#" id="logoutBtn" style="color: #9ca3af">Sign out</a>
+  <body class="dashboard-page">
+    <header class="dashboard-header">
+      <a href="/" class="dashboard-brand">
+        <span class="dashboard-brand-mark" aria-hidden="true">R</span>
+        <span>Reservini</span>
+      </a>
+      <nav aria-label="Navigation principale">
+        <a href="#" id="logoutBtn" class="dashboard-signout">Se déconnecter</a>
       </nav>
     </header>
-    <main>
-      <h1 class="page-title">Choose a restaurant</h1>
-      <div id="restaurants"></div>
-      <p
-        id="error"
-        style="
-          color: #dc2626;
-          font-size: 0.9rem;
-          margin-top: 1rem;
-          display: none;
-        "
-      ></p>
+
+    <main class="dashboard-main">
+      <section class="dashboard-welcome" aria-labelledby="dashboardTitle">
+        <div>
+          <p class="dashboard-eyebrow">Espace professionnel</p>
+          <h1 id="dashboardTitle">Gérez votre activité en un seul endroit</h1>
+          <p class="dashboard-intro">
+            Retrouvez vos restaurants et accédez rapidement aux commandes, menus
+            et cartes QR/NFC.
+          </p>
+        </div>
+        <div class="dashboard-welcome-mark" aria-hidden="true">R</div>
+      </section>
+
+      <section class="dashboard-restaurants" aria-labelledby="restaurantsTitle">
+        <div class="dashboard-section-heading">
+          <div>
+            <p class="dashboard-eyebrow">Votre espace de travail</p>
+            <h2 id="restaurantsTitle">Choisir un restaurant</h2>
+          </div>
+          <span id="restaurantCount" class="dashboard-count" aria-live="polite">
+            Chargement…
+          </span>
+        </div>
+
+        <div id="restaurants" class="dashboard-grid" aria-live="polite"></div>
+        <p id="error" class="dashboard-error" role="alert" hidden></p>
+      </section>
     </main>
+
     <div id="toast"></div>
     <script type="module" src="/js/pages/dashboard.js"></script>
   </body>
