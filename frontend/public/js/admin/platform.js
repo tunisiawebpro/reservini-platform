@@ -42,7 +42,8 @@ function renderRestaurants() {
               </div>
               ${
                 restaurant.status === "suspended"
-                  ? '<p class="muted">Archived; data and order history are preserved. Set status to Active to restore access.</p>'
+                  ? `<p class="muted">Archived; data and order history are preserved. Set status to Active to restore access.</p>
+                     <button class="btn btn-danger delete-restaurant" type="button" data-id="${escapeHtml(restaurant.id)}">Delete permanently</button>`
                   : `<button class="btn btn-danger archive-restaurant" type="button" data-id="${escapeHtml(restaurant.id)}">Archive restaurant</button>`
               }
             </div>
@@ -175,6 +176,36 @@ container.addEventListener("change", (event) => {
 });
 
 container.addEventListener("click", async (event) => {
+  const deleteButton = event.target.closest(".delete-restaurant");
+  if (deleteButton) {
+    const restaurant = restaurants.find(
+      (item) => item.id === deleteButton.dataset.id,
+    );
+    if (!restaurant) return;
+
+    const confirmed = await confirmDialog({
+      title: `Permanently delete ${restaurant.name}?`,
+      message:
+        "This permanently deletes the café, menu, tables, invitations, memberships and all order/payment history. Owner and staff Reservini accounts remain, but lose access to this café. This cannot be undone.",
+      danger: true,
+    });
+    if (!confirmed) return;
+
+    deleteButton.disabled = true;
+    try {
+      await api.del(`/admin/restaurants/${encodeURIComponent(restaurant.id)}`);
+      showToast(
+        `${restaurant.name} and its data were permanently deleted`,
+        "success",
+      );
+      await loadRestaurants();
+    } catch (err) {
+      showToast(err.message || "Failed to delete restaurant", "error");
+      await loadRestaurants();
+    }
+    return;
+  }
+
   const removeOwnerButton = event.target.closest(".remove-owner-access");
   if (removeOwnerButton) {
     const restaurant = restaurants.find(

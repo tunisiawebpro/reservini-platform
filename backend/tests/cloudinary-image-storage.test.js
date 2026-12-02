@@ -1,13 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 
 process.env.IMAGE_STORAGE_PROVIDER = 'cloudinary';
 process.env.CLOUDINARY_CLOUD_NAME = 'test-cloud';
 process.env.CLOUDINARY_API_KEY = 'test-api-key';
 process.env.CLOUDINARY_API_SECRET = 'test-api-secret';
 
-const { deleteImage, keyFromUrl, saveImage } = await import('../src/storage/imageStorage.js');
+const { deleteImage, keyFromUrl, saveImage, uploadDir } =
+  await import('../src/storage/imageStorage.js');
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
   'base64'
@@ -76,6 +79,20 @@ test('deletes only an image belonging to the configured Cloudinary account', asy
     });
   };
   await deleteImage(key);
+});
+
+test('deletes legacy local images when Cloudinary is the active provider', async () => {
+  const key = `${crypto.randomBytes(16).toString('hex')}.jpg`;
+  const filePath = path.join(uploadDir(), key);
+  await fs.mkdir(uploadDir(), { recursive: true });
+  await fs.writeFile(filePath, 'legacy image');
+
+  try {
+    await deleteImage(key);
+    await assert.rejects(fs.access(filePath), { code: 'ENOENT' });
+  } finally {
+    await fs.rm(filePath, { force: true });
+  }
 });
 
 test('surfaces Cloudinary upload failures without storing a success-shaped URL', async (t) => {

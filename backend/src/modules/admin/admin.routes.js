@@ -10,11 +10,41 @@ import {
   parseMemberPatch,
   updateMember,
 } from '../members/team.service.js';
+import { deleteImage, keyFromUrl } from '../../storage/imageStorage.js';
 import { env } from '../../config/env.js';
 import { invitationMailer } from '../../services/invitation-email.js';
 
 const BUSINESS_TYPES = ['restaurant', 'cafe', 'lounge', 'snack', 'bakery', 'other'];
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+async function deleteRestaurantImages(client, restaurantId) {
+  const result = await client.query(
+    `select image_url as url from products where restaurant_id = $1
+     union
+     select logo_url as url from restaurant_settings where restaurant_id = $1
+     union
+     select cover_url as url from restaurant_settings where restaurant_id = $1`,
+    [restaurantId]
+  );
+  const keys = [
+    ...new Set(result.rows.map((image) => keyFromUrl(image.url)).filter((key) => key !== null)),
+  ];
+
+  for (let index = 0; index < keys.length; index += 5) {
+    const results = await Promise.allSettled(keys.slice(index, index + 5).map(deleteImage));
+    const failures = results.filter((item) => item.status === 'rejected');
+    if (failures.length) {
+      for (const failure of failures) {
+        console.error('Failed to remove restaurant image during purge', failure.reason);
+      }
+      throw new AppError(
+        502,
+        'image_cleanup_failed',
+        'Could not remove all restaurant images. The restaurant remains archived; some images may already be removed. Retry deletion when image storage is available.'
+      );
+    }
+  }
+}
 
 // Platform admin middleware — checks isPlatformAdmin on the session user.
 // Platform admins are not members of any specific restaurant, so the
@@ -163,6 +193,72 @@ export function adminRouter() {
         actorUserId: req.user.id,
       });
       res.json({ accessRemoved: true });
+    })
+  );
+
+  router.delete(
+    '/admin/restaurants/:id',
+    requireAuth,
+    requirePlatformAdmin,
+    handler(async (req, res) => {
+      const restaurantId = idParam(req);
+      const client = await pool.connect();
+      try {
+        await client.query('begin');
+        const restaurant = await client.query(
+          'select status from restaurants where id = $1 for update',
+          [restaurantId]
+        );
+        if (!restaurant.rows[0]) throw new AppError(404, 'not_found', 'Restaurant not found');
+        if (!['suspended', 'archived'].includes(restaurant.rows[0].status)) {
+          throw new AppError(
+            409,
+            'restaurant_not_archived',
+            'Archive the restaurant before permanently deleting it'
+          );
+        }
+
+        await deleteRestaurantImages(client, restaurantId);
+        await client.query("select set_config('reservini.allow_order_event_delete', 'on', true)");
+        for (const table of [
+          'idempotency_keys',
+          'order_item_options',
+          'order_events',
+          'order_items',
+          'orders',
+          'product_options',
+          'product_option_groups',
+          'products',
+          'categories',
+          'tables',
+          'restaurant_counters',
+          'restaurant_members',
+          'team_invitations',
+          'restaurant_settings',
+        ]) {
+          await client.query(`delete from ${table} where restaurant_id = $1`, [restaurantId]);
+        }
+
+        await client.query('delete from restaurants where id = $1', [restaurantId]);
+        await client.query('commit');
+        res.status(204).end();
+      } catch (err) {
+        try {
+          await client.query('rollback');
+        } catch (rollbackError) {
+          console.error('Failed to roll back restaurant deletion', rollbackError);
+        }
+        if (err.code === '23503') {
+          throw new AppError(
+            409,
+            'restaurant_delete_blocked',
+            'Restaurant data is still referenced and could not be deleted'
+          );
+        }
+        throw err;
+      } finally {
+        client.release();
+      }
     })
   );
 

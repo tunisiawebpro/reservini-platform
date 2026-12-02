@@ -250,7 +250,9 @@ set the restaurant status back to Active to restore access.
 The admin page also lists owners with access and can remove an owner's access
 from one restaurant without deleting the user's account or order history.
 At least one active owner must remain; invite another owner before removing the
-last one.
+last one. After archiving a restaurant, platform admins can permanently delete
+it and its menu, stored images, memberships, invitations, and order/payment
+history. User accounts remain available for other restaurants.
 
 #### Temporary free demo
 

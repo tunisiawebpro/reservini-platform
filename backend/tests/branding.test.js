@@ -1,13 +1,16 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import { createApp } from '../src/app.js';
 import { pool } from '../src/db/pool.js';
+import { deleteImage, saveImage, uploadDir } from '../src/storage/imageStorage.js';
 import { hashPassword } from '../src/utils/password.js';
 
 const rand = crypto.randomBytes(4).toString('hex');
 const password = 'branding-test-password';
-const created = { users: [], restaurants: [] };
+const created = { users: [], restaurants: [], images: [] };
 const slug = {};
 const cookie = {};
 const users = {};
@@ -71,6 +74,7 @@ before(async () => {
   const admin = await addUser('admin', true);
   users.owner = owner;
   users.secondOwner = secondOwner;
+  users.admin = admin;
   await addMember(a, owner.id, 'owner');
   await addMember(a, secondOwner.id, 'owner');
   await addMember(a, staff.id, 'staff');
@@ -87,9 +91,37 @@ after(async () => {
     `brand-new-${rand}%`,
   ]);
   ids.push(...extra.rows.map((r) => r.id));
-  await pool.query('delete from restaurant_members where restaurant_id = any($1::uuid[])', [ids]);
-  await pool.query('delete from restaurant_settings where restaurant_id = any($1::uuid[])', [ids]);
-  await pool.query('delete from restaurants where id = any($1::uuid[])', [ids]);
+  const client = await pool.connect();
+  try {
+    await client.query('begin');
+    await client.query("select set_config('reservini.allow_order_event_delete', 'on', true)");
+    for (const table of [
+      'idempotency_keys',
+      'order_item_options',
+      'order_events',
+      'order_items',
+      'orders',
+      'product_options',
+      'product_option_groups',
+      'products',
+      'categories',
+      'tables',
+      'restaurant_counters',
+      'restaurant_members',
+      'team_invitations',
+      'restaurant_settings',
+    ]) {
+      await client.query(`delete from ${table} where restaurant_id = any($1::uuid[])`, [ids]);
+    }
+    await client.query('delete from restaurants where id = any($1::uuid[])', [ids]);
+    await client.query('commit');
+  } catch (err) {
+    await client.query('rollback');
+    throw err;
+  } finally {
+    client.release();
+  }
+  await Promise.all(created.images.map(deleteImage));
   await pool.query('delete from users where id = any($1::uuid[])', [created.users]);
   server.close();
   await pool.end();
@@ -342,4 +374,140 @@ test('platform admin can remove cafe owner access without deleting the account',
   );
   assert.equal(lastOwnerResult.status, 409);
   assert.equal((await lastOwnerResult.json()).error.code, 'last_owner');
+});
+
+test('platform admin permanently deletes an archived cafe and all its data', async () => {
+  const restaurantId = await addRestaurant('purge');
+  await addMember(restaurantId, users.owner.id, 'owner');
+  const image = await saveImage(Buffer.from('test cafe image'), 'png');
+  created.images.push(image.key);
+
+  assert.equal(
+    (await api('DELETE', `/admin/restaurants/${restaurantId}`, cookie.owner)).status,
+    403
+  );
+  assert.equal(
+    (await api('DELETE', `/admin/restaurants/${restaurantId}`, cookie.admin)).status,
+    409
+  );
+
+  const category = await pool.query(
+    `insert into categories (restaurant_id, slug, name)
+     values ($1, 'purge-category', 'Purge category') returning id`,
+    [restaurantId]
+  );
+  const product = await pool.query(
+    `insert into products (restaurant_id, category_id, slug, name, price, image_url)
+     values ($1, $2, 'purge-product', 'Purge product', 1, $3) returning id`,
+    [restaurantId, category.rows[0].id, image.url]
+  );
+  const optionGroup = await pool.query(
+    `insert into product_option_groups (restaurant_id, product_id, name)
+     values ($1, $2, 'Size') returning id`,
+    [restaurantId, product.rows[0].id]
+  );
+  await pool.query(
+    `insert into product_options (restaurant_id, group_id, name)
+     values ($1, $2, 'Large')`,
+    [restaurantId, optionGroup.rows[0].id]
+  );
+  const table = await pool.query(
+    `insert into tables (restaurant_id, label, token)
+     values ($1, 'Table 1', $2) returning id`,
+    [restaurantId, crypto.randomBytes(32).toString('base64url')]
+  );
+  const order = await pool.query(
+    `insert into orders (
+       restaurant_id, order_number, public_token, order_type, table_id, table_label, subtotal, total
+     ) values ($1, 1, $2, 'dine_in', $3, 'Table 1', 1, 1) returning id`,
+    [restaurantId, crypto.randomBytes(32).toString('base64url'), table.rows[0].id]
+  );
+  const item = await pool.query(
+    `insert into order_items (
+       restaurant_id, order_id, product_id, product_name, unit_price, quantity, line_total
+     ) values ($1, $2, $3, 'Purge product', 1, 1, 1) returning id`,
+    [restaurantId, order.rows[0].id, product.rows[0].id]
+  );
+  await pool.query(
+    `insert into order_item_options (restaurant_id, order_item_id, group_name, option_name)
+     values ($1, $2, 'Size', 'Large')`,
+    [restaurantId, item.rows[0].id]
+  );
+  await pool.query(
+    `insert into order_events (restaurant_id, order_id, event_type, to_status)
+     values ($1, $2, 'created', 'pending')`,
+    [restaurantId, order.rows[0].id]
+  );
+  await pool.query(
+    `insert into idempotency_keys (restaurant_id, key, request_hash, order_id)
+     values ($1, 'purge-key-123456', 'test-hash', $2)`,
+    [restaurantId, order.rows[0].id]
+  );
+  await pool.query(
+    'insert into restaurant_counters (restaurant_id, last_order_number) values ($1, 1)',
+    [restaurantId]
+  );
+  await pool.query(
+    `insert into team_invitations (
+       restaurant_id, email, role, token, invited_by_user_id, expires_at
+     ) values ($1, $2, 'staff', $3, $4, now() + interval '1 hour')`,
+    [
+      restaurantId,
+      `purge-invite-${rand}@example.com`,
+      crypto.randomBytes(32).toString('base64url'),
+      users.admin.id,
+    ]
+  );
+
+  const archive = await api('PATCH', `/admin/restaurants/${restaurantId}`, cookie.admin, {
+    status: 'suspended',
+  });
+  assert.equal(archive.status, 200);
+  const deleted = await api('DELETE', `/admin/restaurants/${restaurantId}`, cookie.admin);
+  assert.equal(deleted.status, 204);
+  assert.equal(
+    (await pool.query('select 1 from restaurants where id = $1', [restaurantId])).rowCount,
+    0
+  );
+
+  for (const tableName of [
+    'categories',
+    'products',
+    'product_option_groups',
+    'product_options',
+    'tables',
+    'restaurant_counters',
+    'restaurant_settings',
+    'restaurant_members',
+    'team_invitations',
+    'orders',
+    'order_items',
+    'order_item_options',
+    'order_events',
+    'idempotency_keys',
+  ]) {
+    const remaining = await pool.query(
+      `select count(*)::int as count from ${tableName} where restaurant_id = $1`,
+      [restaurantId]
+    );
+    assert.equal(remaining.rows[0].count, 0, `${tableName} still contains cafe data`);
+  }
+
+  assert.equal(
+    (await pool.query('select 1 from users where id = $1', [users.owner.id])).rowCount,
+    1
+  );
+  assert.equal(
+    (
+      await pool.query(
+        `select 1 from restaurant_members
+          where restaurant_id = (select id from restaurants where slug = $1)
+            and user_id = $2`,
+        [slug.a, users.owner.id]
+      )
+    ).rowCount,
+    1
+  );
+  await assert.rejects(fs.access(path.join(uploadDir(), image.key)), { code: 'ENOENT' });
+  assert.equal((await fetch(`${base}/api/v1/public/restaurants/${slug.purge}/menu`)).status, 404);
 });

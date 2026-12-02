@@ -119,6 +119,10 @@ export async function saveImage(buf, ext) {
 }
 
 export async function deleteImage(key) {
+  if (typeof key === 'string' && KEY_RE.test(key)) {
+    await fs.rm(path.join(uploadDir(), key), { force: true });
+    return;
+  }
   if (env.imageStorageProvider === 'cloudinary') {
     if (typeof key !== 'string' || !CLOUDINARY_KEY_RE.test(key)) return;
 
@@ -139,10 +143,5 @@ export async function deleteImage(key) {
     if (!['ok', 'not found'].includes(body.result)) {
       throw new Error(`Cloudinary delete returned unexpected result: ${body.result}`);
     }
-    return;
-  }
-
-  if (typeof key === 'string' && KEY_RE.test(key)) {
-    await fs.rm(path.join(uploadDir(), key), { force: true });
   }
 }
