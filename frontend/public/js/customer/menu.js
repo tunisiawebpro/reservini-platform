@@ -1,155 +1,459 @@
 // Customer menu: browse, search, pick options, fill the cart, go to checkout.
-import { initLocale, setLocale, getLocale, t } from '/js/core/i18n.js';
-import { enableRipples, reveal, toast } from '/js/core/motion.js';
-import { escapeHtml } from '/js/core/ui.js';
-import { venueFromLocation } from '/js/customer/venue.js';
-import { formatMoney, fromMillimes, lineTotal, toMillimes } from '/js/core/money.js';
+import { initLocale, setLocale, getLocale, t } from "/js/core/i18n.js";
+import { enableRipples, reveal, toast } from "/js/core/motion.js";
+import { escapeHtml } from "/js/core/ui.js";
+import { venueFromLocation } from "/js/customer/venue.js";
+import { formatMoney, lineTotal, toMillimes } from "/js/core/money.js";
 
 const params = new URLSearchParams(location.search);
 const slug = venueFromLocation(location.pathname, location.search);
 const $ = (id) => document.getElementById(id);
-const BUSINESS = { restaurant: 'Restaurant', cafe: 'Café', lounge: 'Lounge', snack: 'Snack', bakery: 'Boulangerie', other: '' };
+const normalizeOptions = (value) => (Array.isArray(value) ? value : []);
+const normalizeSearch = (value) =>
+  String(value ?? "")
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLocaleLowerCase();
+const normalizeCart = (value) => {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((item) => item && typeof item === "object")
+    .map((item) => ({
+      ...item,
+      quantity: Number.isFinite(Number(item.quantity))
+        ? Math.max(1, Math.min(99, Math.floor(Number(item.quantity))))
+        : 1,
+      options: normalizeOptions(item.options),
+    }));
+};
 
 let venue = null;
 let categories = [];
 let cart = [];
-try { cart = JSON.parse(sessionStorage.getItem('cart') || '[]'); } catch { cart = []; }
-if (params.get('table')) sessionStorage.setItem('tableToken', params.get('table'));
+let problemKind = null;
+const previousRestaurantSlug = sessionStorage.getItem("restaurantSlug");
+if (previousRestaurantSlug && previousRestaurantSlug !== slug) {
+  sessionStorage.removeItem("cart");
+  sessionStorage.removeItem("restaurantSlug");
+  sessionStorage.removeItem("tableToken");
+}
+try {
+  cart = normalizeCart(JSON.parse(sessionStorage.getItem("cart") || "[]"));
+} catch {
+  cart = [];
+}
+if (params.get("table"))
+  sessionStorage.setItem("tableToken", params.get("table"));
 
-const money = (m) => formatMoney(m, venue?.currency ?? 'TND', getLocale());
-const optionIds = (item) => item.options.map((o) => o.optionId).sort().join(',');
+const money = (m) => formatMoney(m, venue?.currency ?? "TND", getLocale());
+const optionIds = (item) =>
+  normalizeOptions(item?.options)
+    .map((o) => o.optionId)
+    .sort()
+    .join(",");
 
 function saveCart() {
-  sessionStorage.setItem('cart', JSON.stringify(cart));
-  sessionStorage.setItem('restaurantSlug', slug);
+  sessionStorage.setItem("cart", JSON.stringify(normalizeCart(cart)));
+  sessionStorage.setItem("restaurantSlug", slug);
+}
+
+function updateLocaleControls() {
+  $("search").placeholder = t("menu.search");
+  document
+    .querySelector(".language-switch")
+    .setAttribute("aria-label", t("menu.language"));
+  document
+    .querySelector(".venue-section")
+    .setAttribute("aria-label", t("menu.venue"));
+  $("brandLink").setAttribute(
+    "aria-label",
+    $("brandName").textContent || t("menu.venue"),
+  );
+  $("categoryNav").setAttribute("aria-label", t("menu.categories"));
+  $("cartBtn").setAttribute("aria-label", t("cart.open"));
+  $("closeCart").setAttribute("aria-label", t("cart.close"));
+  $("scrim").setAttribute("aria-label", t("cart.close"));
+  document
+    .querySelectorAll("[data-lang]")
+    .forEach((button) =>
+      button.setAttribute(
+        "aria-pressed",
+        String(button.dataset.lang === getLocale()),
+      ),
+    );
 }
 
 function applyBrand(v) {
-  if (/^#[0-9a-fA-F]{6}$/.test(v.brandColor ?? '')) document.documentElement.style.setProperty('--venue', v.brandColor);
+  if (/^#[0-9a-fA-F]{6}$/.test(v.brandColor ?? ""))
+    document.documentElement.style.setProperty("--venue", v.brandColor);
   document.title = `${v.name} — Menu`;
-  $('venueName').textContent = v.name;
-  const cover = $('cover');
-  if (/^https:\/\//.test(v.coverUrl ?? '')) { cover.style.backgroundImage = `linear-gradient(rgb(0 0 0 / .35), rgb(0 0 0 / .5)), url("${encodeURI(v.coverUrl)}")`; cover.classList.add('has-img'); }
-  const logo = /^https:\/\//.test(v.logoUrl ?? '') ? `<img class="logo" alt="" src="${escapeHtml(v.logoUrl)}">` : '';
-  $('venueHead').innerHTML = `<div class="venue reveal">${logo}<div><h1 style="margin:0">${escapeHtml(v.name)}</h1>
-    <p style="margin:4px 0 0">${[BUSINESS[v.businessType], v.tagline].filter(Boolean).map(escapeHtml).join(' · ')}</p></div></div>`;
-  if (v.acceptingOrders === false) { const b = $('closedBanner'); b.hidden = false; b.innerHTML = `<div class="banner">${escapeHtml(t('menu.closed'))}</div>`; }
+  $("brandName").textContent = v.name;
+  $("brandLogo").outerHTML = /^https:\/\//.test(v.logoUrl ?? "")
+    ? `<img id="brandLogo" class="brand-logo-image" src="${escapeHtml(v.logoUrl)}" alt="">`
+    : '<span id="brandLogo" class="brand-logo" aria-hidden="true">🍽️</span>';
+  const cover = /^https:\/\//.test(v.coverUrl ?? "")
+    ? `<img class="venue-cover-image" src="${escapeHtml(v.coverUrl)}" alt="" fetchpriority="high">`
+    : "";
+  const logo = /^https:\/\//.test(v.logoUrl ?? "")
+    ? `<img class="venue-logo" alt="" src="${escapeHtml(v.logoUrl)}">`
+    : "";
+  const business = v.businessType ? t(`venue.${v.businessType}`) : "";
+  const description = [business, v.tagline]
+    .filter(Boolean)
+    .map(escapeHtml)
+    .join(" · ");
+  const details = [
+    v.address
+      ? `<span class="venue-detail"><span aria-hidden="true">⌖</span>${escapeHtml(v.address)}</span>`
+      : "",
+    v.phone
+      ? `<a class="venue-detail" href="tel:${escapeHtml(v.phone)}"><span aria-hidden="true">☎</span>${escapeHtml(v.phone)}</a>`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("");
+  $("venueHead").innerHTML =
+    `${cover}<div class="venue-copy">${logo}<p class="venue-eyebrow">${escapeHtml(t("menu.welcome"))}</p>
+    <h1 id="venueName" class="venue-title">${escapeHtml(v.name)}</h1>${description ? `<p id="venueTagline" class="venue-subtitle">${description}</p>` : ""}
+    ${details ? `<div class="venue-details">${details}</div>` : ""}</div>`;
+  $("venueHead").setAttribute("aria-busy", "false");
+  $("closedBanner").hidden = v.acceptingOrders !== false;
+  $("closedBanner").textContent = t("menu.closed");
+  updateLocaleControls();
 }
 
 function renderMenu() {
-  const q = $('search').value.trim().toLowerCase();
+  const q = normalizeSearch($("search").value.trim());
   const cats = categories
-    .map((c) => ({ ...c, products: c.products.filter((p) => !q || `${p.name} ${p.description ?? ''}`.toLowerCase().includes(q)) }))
+    .map((c) => ({
+      ...c,
+      products: c.products.filter(
+        (p) =>
+          !q || normalizeSearch(`${p.name} ${p.description ?? ""}`).includes(q),
+      ),
+    }))
     .filter((c) => c.products.length);
-  $('chips').innerHTML = cats.map((c) => `<button class="chip" data-cat="${escapeHtml(c.id)}">${escapeHtml(c.name)}</button>`).join('');
-  $('menu').innerHTML = cats.length
-    ? cats.map((c) => `<section class="cat" id="cat-${escapeHtml(c.id)}"><h2 class="reveal">${escapeHtml(c.name)}</h2><div class="grid">${c.products.map((p) => card(p)).join('')}</div></section>`).join('')
-    : `<div class="empty"><span class="icon">🔎</span>${escapeHtml(t('cart.empty'))}</div>`;
-  reveal($('menu'));
+  const productCount = cats.reduce(
+    (count, category) => count + category.products.length,
+    0,
+  );
+  $("menuCount").textContent =
+    `${new Intl.NumberFormat(getLocale()).format(productCount)} ${t(productCount === 1 ? "menu.item" : "menu.items")}`;
+  $("categoryNav").hidden = !cats.length;
+  $("chips").innerHTML = cats
+    .map(
+      (c, i) =>
+        `<button class="chip" type="button" data-cat="${escapeHtml(c.id)}" aria-current="${i === 0 ? "true" : "false"}">${escapeHtml(c.name)}</button>`,
+    )
+    .join("");
+  $("menu").innerHTML = cats.length
+    ? cats
+        .map(
+          (
+            c,
+          ) => `<section class="category-section" id="cat-${escapeHtml(c.id)}" aria-labelledby="heading-${escapeHtml(c.id)}">
+      <div class="category-heading"><h3 id="heading-${escapeHtml(c.id)}">${escapeHtml(c.name)}</h3><span class="category-count">${c.products.length} ${t(c.products.length === 1 ? "menu.item" : "menu.category")}</span></div>
+      <div class="product-grid">${c.products.map((p) => card(p)).join("")}</div></section>`,
+        )
+        .join("")
+    : `<div class="empty-state"><span class="empty-state-icon" aria-hidden="true">${q ? "⌕" : "🍽️"}</span>
+      <h3>${escapeHtml(t(q ? "menu.noResults" : "menu.emptyMenu"))}</h3>
+      <p>${escapeHtml(t(q ? "menu.noResultsDescription" : "menu.emptyMenuDescription"))}</p></div>`;
+  $("menu").setAttribute("aria-busy", "false");
+  reveal($("menu"));
 }
 
 function card(p) {
-  const off = !p.available || venue.acceptingOrders === false;
-  return `<article class="card lift pcard reveal ${off ? 'off' : ''}">${p.imageUrl ? `<img class="pimg" src="${escapeHtml(p.imageUrl)}" alt="" loading="lazy" width="400" height="300">` : ''}<h3 style="margin:0">${escapeHtml(p.name)}</h3>
-    ${p.description ? `<p class="desc">${escapeHtml(p.description)}</p>` : ''}
-    <div class="price">${money(toMillimes(p.price))}</div>
-    <button class="btn" data-add="${escapeHtml(p.id)}" ${off ? 'disabled' : ''}>${escapeHtml(p.available ? t('cart.add') : t('menu.unavailable'))}</button></article>`;
+  const closed = venue.acceptingOrders === false;
+  const off = !p.available || closed;
+  const optionGroups = Array.isArray(p.optionGroups) ? p.optionGroups : [];
+  const image = p.imageUrl
+    ? `<img class="product-image" src="${escapeHtml(p.imageUrl)}" alt="${escapeHtml(p.name)}" loading="lazy" width="480" height="270">`
+    : '<div class="product-image product-image-fallback" aria-hidden="true">✦</div>';
+  const addLabel = off
+    ? t(closed ? "menu.closedBadge" : "menu.unavailable")
+    : optionGroups.length
+      ? t("menu.chooseOptions")
+      : t("cart.add");
+  return `<article class="product-card${off ? " is-unavailable" : ""}">
+    ${image}<div class="product-copy"><h4 class="product-name">${escapeHtml(p.name)}</h4>
+    ${p.description ? `<p class="product-description">${escapeHtml(p.description)}</p>` : '<p class="product-description"></p>'}
+    <div class="product-meta"><span class="product-price">${money(toMillimes(p.price))}</span>${off ? `<span class="product-badge">${escapeHtml(t(closed ? "menu.closedBadge" : "menu.unavailable"))}</span>` : ""}</div>
+    <button class="btn product-add" type="button" data-add="${escapeHtml(p.id)}" ${off ? "disabled" : ""}>${escapeHtml(addLabel)}</button></div></article>`;
 }
 
-const findProduct = (id) => categories.flatMap((c) => c.products).find((p) => p.id === id);
+const findProduct = (id) =>
+  categories.flatMap((c) => c.products).find((p) => p.id === id);
 
 function addItem(p, options) {
-  const item = { productId: p.id, productName: p.name, price: p.price, quantity: 1, options };
-  const same = cart.find((c) => c.productId === p.id && optionIds(c) === optionIds(item));
-  if (same) same.quantity = Math.min(99, same.quantity + 1); else cart.push(item);
-  saveCart(); renderCart();
-  const badge = $('cartCount'); badge.classList.remove('bump'); void badge.offsetWidth; badge.classList.add('bump');
-  toast(`${p.name} ✓`, 'ok');
+  const item = {
+    productId: p.id,
+    productName: p.name,
+    price: p.price,
+    quantity: 1,
+    options,
+  };
+  const same = cart.find(
+    (c) => c.productId === p.id && optionIds(c) === optionIds(item),
+  );
+  if (same) same.quantity = Math.min(99, same.quantity + 1);
+  else cart.push(item);
+  saveCart();
+  renderCart();
+  const badge = $("cartCount");
+  badge.classList.remove("bump");
+  void badge.offsetWidth;
+  badge.classList.add("bump");
+  toast(`${p.name} ✓`, "ok");
 }
 
 function pickOptions(p) {
-  const dlg = Object.assign(document.createElement('dialog'), { className: 'dlg' });
-  const groups = p.optionGroups.map((g) => `<fieldset style="border:0;padding:0;margin:0 0 12px" data-g="${escapeHtml(g.id)}">
-    <legend><strong>${escapeHtml(g.name)}</strong>${g.minSelect ? ` <span class="muted">· ${escapeHtml(t('opt.required'))}</span>` : ''}</legend>
-    ${g.options.map((o) => `<div class="opt"><label><input type="${g.maxSelect > 1 ? 'checkbox' : 'radio'}" name="g-${escapeHtml(g.id)}" value="${escapeHtml(o.id)}" ${o.available ? '' : 'disabled'}>
-      ${escapeHtml(o.name)}${o.available ? '' : ` <span class="muted">(${escapeHtml(t('menu.unavailable'))})</span>`}</label><span class="muted">${toMillimes(o.priceDelta) ? '+' + money(toMillimes(o.priceDelta)) : ''}</span></div>`).join('')}
-    <div class="gerr"></div></fieldset>`).join('');
-  dlg.innerHTML = `<h3></h3>${groups}<div class="row" style="justify-content:flex-end"><button class="btn btn-ghost" value="x">${escapeHtml(t('common.cancel'))}</button><button class="btn" value="ok">${escapeHtml(t('opt.add'))}</button></div>`;
-  dlg.querySelector('h3').textContent = p.name;
-  dlg.addEventListener('change', (e) => {
-    const fs = e.target.closest('fieldset'); const g = p.optionGroups.find((x) => x.id === fs.dataset.g);
-    if (e.target.type === 'checkbox' && fs.querySelectorAll('input:checked').length > g.maxSelect) e.target.checked = false;
+  const dlg = Object.assign(document.createElement("dialog"), {
+    className: "dlg menu-options-dialog",
   });
-  dlg.addEventListener('click', (e) => {
+  const groups = p.optionGroups
+    .map(
+      (
+        g,
+      ) => `<fieldset class="option-group" data-g="${escapeHtml(g.id)}" aria-required="${g.minSelect > 0}">
+    <legend><strong>${escapeHtml(g.name)}</strong>${g.minSelect ? ` <span class="muted">· ${escapeHtml(t("opt.required"))}</span>` : ""}</legend>
+    ${g.options
+      .map(
+        (
+          o,
+        ) => `<div class="option-row"><label><input type="${g.maxSelect > 1 ? "checkbox" : "radio"}" name="g-${escapeHtml(g.id)}" value="${escapeHtml(o.id)}" ${o.available ? "" : "disabled"}>
+      ${escapeHtml(o.name)}${o.available ? "" : ` <span class="muted">(${escapeHtml(t("menu.unavailable"))})</span>`}</label><span class="option-price">${toMillimes(o.priceDelta) ? "+" + money(toMillimes(o.priceDelta)) : ""}</span></div>`,
+      )
+      .join("")}
+    <p class="option-error" role="alert"></p></fieldset>`,
+    )
+    .join("");
+  dlg.innerHTML = `<div class="option-dialog-header"><div><p class="section-eyebrow">${escapeHtml(t("menu.optionTitle"))}</p><h2 class="option-dialog-title"></h2></div>
+    <button class="btn btn-ghost close-cart" type="button" data-cancel aria-label="${escapeHtml(t("common.close"))}">✕</button></div>
+    <div class="option-groups">${groups}</div><div class="option-actions"><button class="btn btn-ghost" type="button" value="x">${escapeHtml(t("common.cancel"))}</button><button class="btn" type="button" value="ok">${escapeHtml(t("menu.addChoice"))}</button></div>`;
+  dlg.setAttribute("aria-labelledby", "optionDialogTitle");
+  dlg.querySelector(".option-dialog-title").id = "optionDialogTitle";
+  dlg.addEventListener("change", (e) => {
+    const fs = e.target.closest("fieldset");
+    if (!fs) return;
+    const g = p.optionGroups.find((x) => x.id === fs.dataset.g);
+    if (
+      e.target.type === "checkbox" &&
+      fs.querySelectorAll("input:checked").length > g.maxSelect
+    )
+      e.target.checked = false;
+    fs.querySelector(".option-error").textContent = "";
+  });
+  dlg.addEventListener("click", (e) => {
     if (e.target === dlg) return dlg.close();
-    const b = e.target.closest('button'); if (!b) return;
-    if (b.value !== 'ok') return dlg.close();
-    const chosen = []; let valid = true;
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.hasAttribute("data-cancel") || b.value !== "ok") return dlg.close();
+    const chosen = [];
+    let valid = true;
     for (const g of p.optionGroups) {
       const fs = dlg.querySelector(`[data-g="${CSS.escape(g.id)}"]`);
-      const picks = [...fs.querySelectorAll('input:checked')];
-      fs.querySelector('.gerr').textContent = picks.length < g.minSelect ? t('opt.required') : '';
+      const picks = [...fs.querySelectorAll("input:checked")];
+      fs.querySelector(".option-error").textContent =
+        picks.length < g.minSelect ? t("opt.required") : "";
       if (picks.length < g.minSelect) valid = false;
-      picks.forEach((i) => { const o = g.options.find((x) => x.id === i.value); chosen.push({ optionId: o.id, groupName: g.name, optionName: o.name, priceDelta: o.priceDelta }); });
+      picks.forEach((i) => {
+        const o = g.options.find((x) => x.id === i.value);
+        chosen.push({
+          optionId: o.id,
+          groupName: g.name,
+          optionName: o.name,
+          priceDelta: o.priceDelta,
+        });
+      });
     }
-    if (valid) { addItem(p, chosen); dlg.close(); }
+    if (valid) {
+      addItem(p, chosen);
+      dlg.close();
+    }
   });
-  dlg.addEventListener('close', () => dlg.remove());
-  document.body.append(dlg); dlg.showModal();
+  dlg.addEventListener("close", () => dlg.remove());
+  dlg.querySelector(".option-dialog-title").textContent = p.name;
+  document.body.append(dlg);
+  dlg.showModal();
 }
 
 function renderCart() {
-  $('cartCount').textContent = String(cart.reduce((s, c) => s + c.quantity, 0));
-  const total = cart.reduce((s, c) => s + lineTotal(c), 0n);
-  $('cartTotal').textContent = money(total);
-  $('checkout').disabled = !cart.length || venue?.acceptingOrders === false;
-  $('cartItems').innerHTML = cart.length ? cart.map((c, i) => `<div class="line"><div><strong>${escapeHtml(c.productName)}</strong>
-    ${c.options.length ? `<div class="muted" style="font-size:.85rem">${c.options.map((o) => escapeHtml(o.optionName)).join(', ')}</div>` : ''}</div>
-    <strong>${money(lineTotal(c))}</strong>
-    <div class="qty"><button data-q="${i}" data-d="-1" aria-label="-">−</button><span>${c.quantity}</span><button data-q="${i}" data-d="1" aria-label="+">+</button></div>
-    <button class="btn btn-ghost sm" data-rm="${i}" style="justify-self:end">✕</button></div>`).join('')
-    : `<div class="empty"><span class="icon">☕</span>${escapeHtml(t('cart.empty'))}</div>`;
+  const safeCart = normalizeCart(cart);
+  $("cartCount").textContent = String(
+    safeCart.reduce((s, c) => s + c.quantity, 0),
+  );
+  const total = safeCart.reduce((s, c) => s + lineTotal(c), 0n);
+  $("cartTotal").textContent = money(total);
+  $("checkout").disabled = !safeCart.length || venue?.acceptingOrders === false;
+  $("cartItems").innerHTML = safeCart.length
+    ? safeCart
+        .map(
+          (c, i) => `<article class="cart-line">
+    <div><div class="cart-line-name">${escapeHtml(c.productName)}</div>
+    ${
+      normalizeOptions(c.options).length
+        ? `<div class="cart-line-options">${normalizeOptions(c.options)
+            .map((o) => escapeHtml(o.optionName))
+            .join(", ")}</div>`
+        : ""
+    }</div>
+    <strong class="cart-line-price">${money(lineTotal(c))}</strong>
+    <div class="cart-line-actions"><div class="qty-control">
+      <button type="button" data-q="${i}" data-d="-1" aria-label="${escapeHtml(t("cart.decrease"))} ${escapeHtml(c.productName)}">−</button>
+      <span aria-label="${c.quantity}">${c.quantity}</span>
+      <button type="button" data-q="${i}" data-d="1" aria-label="${escapeHtml(t("cart.increase"))} ${escapeHtml(c.productName)}">+</button>
+    </div><button class="remove-line" type="button" data-rm="${i}" aria-label="${escapeHtml(t("cart.remove"))}: ${escapeHtml(c.productName)}">✕</button></div>
+    </article>`,
+        )
+        .join("")
+    : `<div class="empty-state cart-empty"><span class="empty-state-icon" aria-hidden="true">🛒</span><p>${escapeHtml(t("cart.empty"))}</p></div>`;
+  cart = safeCart;
 }
 
+let cartReturnFocus = null;
 function toggleDrawer(open) {
-  $('drawer').classList.toggle('open', open); $('drawer').setAttribute('aria-hidden', String(!open)); $('scrim').hidden = !open;
+  const drawer = $("drawer");
+  if (open && drawer.hidden) cartReturnFocus = document.activeElement;
+  drawer.hidden = !open;
+  drawer.setAttribute("aria-hidden", String(!open));
+  $("cartBtn").setAttribute("aria-expanded", String(open));
+  $("scrim").hidden = !open;
+  document.body.classList.toggle("cart-open", open);
+  if (open) $("closeCart").focus();
+  else if (cartReturnFocus instanceof HTMLElement) cartReturnFocus.focus();
 }
 
-document.addEventListener('click', (e) => {
-  const add = e.target.closest('[data-add]'); const chip = e.target.closest('[data-cat]');
-  const q = e.target.closest('[data-q]'); const rm = e.target.closest('[data-rm]');
-  if (add) { const p = findProduct(add.dataset.add); if (p.optionGroups.length) pickOptions(p); else addItem(p, []); }
-  else if (chip) { document.getElementById(`cat-${chip.dataset.cat}`)?.scrollIntoView({ behavior: 'smooth' }); document.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === chip)); }
-  else if (q) { const c = cart[Number(q.dataset.q)]; c.quantity = Math.max(1, Math.min(99, c.quantity + Number(q.dataset.d))); saveCart(); renderCart(); }
-  else if (rm) { cart.splice(Number(rm.dataset.rm), 1); saveCart(); renderCart(); }
+document.addEventListener("click", (e) => {
+  const add = e.target.closest("[data-add]");
+  const chip = e.target.closest("[data-cat]");
+  const q = e.target.closest("[data-q]");
+  const rm = e.target.closest("[data-rm]");
+  if (add) {
+    const p = findProduct(add.dataset.add);
+    if (p?.optionGroups?.length) pickOptions(p);
+    else if (p) addItem(p, []);
+  } else if (chip) {
+    document
+      .getElementById(`cat-${chip.dataset.cat}`)
+      ?.scrollIntoView({ behavior: "smooth" });
+    document
+      .querySelectorAll(".chip")
+      .forEach((c) => c.setAttribute("aria-current", String(c === chip)));
+  } else if (q) {
+    const c = cart[Number(q.dataset.q)];
+    if (c) {
+      c.quantity = Math.max(1, Math.min(99, c.quantity + Number(q.dataset.d)));
+      saveCart();
+      renderCart();
+    }
+  } else if (rm && cart[Number(rm.dataset.rm)]) {
+    cart.splice(Number(rm.dataset.rm), 1);
+    saveCart();
+    renderCart();
+  }
 });
-$('cartBtn').addEventListener('click', () => toggleDrawer(true));
-$('closeCart').addEventListener('click', () => toggleDrawer(false));
-$('scrim').addEventListener('click', () => toggleDrawer(false));
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleDrawer(false); });
-$('checkout').addEventListener('click', () => { if (cart.length) { saveCart(); location.href = '/customer/order.html'; } });
-$('search').addEventListener('input', renderMenu);
-document.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', () => {
-  setLocale(b.dataset.lang); $('search').placeholder = t('menu.search'); if (venue) { renderMenu(); renderCart(); }
-}));
+$("cartBtn").addEventListener("click", () => toggleDrawer(true));
+$("closeCart").addEventListener("click", () => toggleDrawer(false));
+$("scrim").addEventListener("click", () => toggleDrawer(false));
+document.addEventListener("keydown", (e) => {
+  if ($("drawer").hidden) return;
+  if (e.key === "Escape") {
+    e.preventDefault();
+    toggleDrawer(false);
+  }
+  if (e.key === "Tab") {
+    const focusable = [
+      ...$("drawer").querySelectorAll("button:not([disabled]), a[href]"),
+    ].filter((el) => el !== $("scrim"));
+    if (e.shiftKey && document.activeElement === focusable[0]) {
+      e.preventDefault();
+      focusable.at(-1)?.focus();
+    } else if (!e.shiftKey && document.activeElement === focusable.at(-1)) {
+      e.preventDefault();
+      focusable[0]?.focus();
+    }
+  }
+});
+$("checkout").addEventListener("click", () => {
+  if (cart.length) {
+    saveCart();
+    location.href = "/customer/order.html";
+  }
+});
+$("search").addEventListener("input", renderMenu);
+$("menu").addEventListener(
+  "error",
+  (e) => {
+    if (!e.target.matches("img.product-image")) return;
+    const placeholder = document.createElement("div");
+    placeholder.className = "product-image product-image-fallback";
+    placeholder.setAttribute("aria-hidden", "true");
+    placeholder.textContent = "✦";
+    e.target.replaceWith(placeholder);
+  },
+  true,
+);
+document.querySelectorAll("[data-lang]").forEach((b) =>
+  b.addEventListener("click", () => {
+    if (!setLocale(b.dataset.lang)) return;
+    updateLocaleControls();
+    if (venue) {
+      applyBrand(venue);
+      renderMenu();
+      renderCart();
+    } else if (problemKind) showProblem(problemKind);
+  }),
+);
 
-function showProblem(missing) {
-  $('menu').innerHTML = `<div class="empty"><span class="icon">😕</span>${missing ? 'Cet établissement n’existe pas ou n’est pas encore ouvert.<br>Vérifiez le lien ou rescannez le QR.' : escapeHtml(t('menu.unavailable'))}<p><a class="btn btn-soft" href="/">Retour à l’accueil</a></p></div>`;
+function showProblem(kind) {
+  const missing = kind === "missing";
+  problemKind = kind;
+  $("venueHead").setAttribute("aria-busy", "false");
+  $("venueName").textContent = t(
+    missing ? "menu.missingTitle" : "menu.loadError",
+  );
+  const tagline = $("venueTagline");
+  if (tagline)
+    tagline.textContent = t(
+      missing ? "menu.missingDescription" : "menu.loadError",
+    );
+  $("menu").innerHTML =
+    `<div class="empty-state"><span class="empty-state-icon" aria-hidden="true">😕</span>
+    <h3>${escapeHtml(t(missing ? "menu.missingTitle" : "menu.loadError"))}</h3>
+    <p>${escapeHtml(t(missing ? "menu.missingDescription" : "menu.loadError"))}</p>
+    ${missing ? `<a class="btn btn-soft" href="/">${escapeHtml(t("menu.home"))}</a>` : `<button class="btn btn-soft" id="retryMenu" type="button">${escapeHtml(t("menu.retry"))}</button>`}</div>`;
+  $("menu").setAttribute("aria-busy", "false");
+  $("menuCount").textContent = "";
+  $("categoryNav").hidden = true;
+  $("retryMenu")?.addEventListener("click", load);
 }
 
 async function load() {
   // A short link with a wrong code says so; a page opened with no code at all goes to the home page.
-  if (!slug) { if (location.pathname.startsWith('/r/')) showProblem(true); else location.replace('/'); return; }
-  initLocale(); enableRipples(); $('search').placeholder = t('menu.search');
+  if (!slug) {
+    if (location.pathname.startsWith("/r/")) showProblem("missing");
+    else location.replace("/");
+    return;
+  }
+  initLocale();
+  enableRipples();
+  updateLocaleControls();
   try {
-    const res = await fetch(`/api/v1/public/restaurants/${encodeURIComponent(slug)}/menu`);
+    const res = await fetch(
+      `/api/v1/public/restaurants/${encodeURIComponent(slug)}/menu`,
+    );
     if (!res.ok) throw new Error(String(res.status));
     const data = await res.json();
-    venue = data.restaurant; categories = data.categories;
-    if (!params.get('lang') && venue.locale) { /* keep the visitor's saved language; venue locale is only the default */ }
-    applyBrand(venue); renderMenu(); renderCart(); reveal();
+    venue = data.restaurant;
+    categories = data.categories;
+    if (!setLocale(params.get("lang"))) initLocale(venue.locale || "fr");
+    applyBrand(venue);
+    renderMenu();
+    renderCart();
+    reveal();
   } catch (err) {
-    showProblem(err.message === '404');
+    showProblem(err.message === "404" ? "missing" : "error");
   }
 }
 load();

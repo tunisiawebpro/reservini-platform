@@ -1,23 +1,42 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr" dir="ltr">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cuisine</title>
-  <link rel="stylesheet" href="/css/ds.css">
-  <link rel="stylesheet" href="/css/kitchen.css">
-</head>
-<body class="kitchen">
-  <header class="kbar"><div class="container row">
-    <a href="/dashboard.html" class="btn btn-ghost" style="min-block-size:36px">←</a>
-    <strong id="venue"></strong><span class="live" id="live">…</span><span style="flex:1"></span>
-    <button class="btn btn-soft" id="sound" style="min-block-size:36px">🔕</button>
-  </div></header>
-  <main class="container board" id="board" aria-live="polite">
-    <section class="col col-new"><h2>Nouvelles <span class="n" id="n-new">0</span></h2><div id="c-new"></div></section>
-    <section class="col"><h2>En préparation <span class="n" id="n-prep">0</span></h2><div id="c-prep"></div></section>
-    <section class="col col-ready"><h2>Prêtes <span class="n" id="n-ready">0</span></h2><div id="c-ready"></div></section>
-  </main>
-  <script type="module" src="/js/staff/kitchen.js"></script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cuisine</title>
+    <link rel="stylesheet" href="/css/ds.css" />
+    <link rel="stylesheet" href="/css/kitchen.css" />
+  </head>
+  <body class="kitchen">
+    <header class="kbar">
+      <div class="container row">
+        <a
+          href="/dashboard.html"
+          class="btn btn-ghost"
+          style="min-block-size: 36px"
+          >←</a
+        >
+        <strong id="venue"></strong><span class="live" id="live">…</span
+        ><span style="flex: 1"></span>
+        <button class="btn btn-soft" id="sound" style="min-block-size: 36px">
+          🔕
+        </button>
+      </div>
+    </header>
+    <main class="container board" id="board" aria-live="polite">
+      <section class="col col-new">
+        <h2>Nouvelles <span class="n" id="n-new">0</span></h2>
+        <div id="c-new"></div>
+      </section>
+      <section class="col">
+        <h2>En préparation <span class="n" id="n-prep">0</span></h2>
+        <div id="c-prep"></div>
+      </section>
+      <section class="col col-ready">
+        <h2>Prêtes <span class="n" id="n-ready">0</span></h2>
+        <div id="c-ready"></div>
+      </section>
+    </main>
+    <script type="module" src="/js/staff/kitchen.js"></script>
+  </body>
 </html>

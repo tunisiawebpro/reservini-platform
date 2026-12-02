@@ -2,23 +2,23 @@
 // All requests include credentials so the HttpOnly session cookie is sent.
 // The frontend and API share the same origin, so no CORS headers are needed.
 
-const API = '/api/v1';
+const API = "/api/v1";
 
 async function request(path, options = {}) {
   const res = await fetch(`${API}${path}`, {
-    credentials: 'include',
+    credentials: "include",
     headers: {
-      'content-type': 'application/json',
+      "content-type": "application/json",
       ...options.headers,
     },
     ...options,
   });
 
   // A 401 from the login call itself means wrong credentials: show the error instead of reloading.
-  if (res.status === 401 && path !== '/auth/login') {
+  if (res.status === 401 && path !== "/auth/login") {
     // Session expired or missing. Redirect to login.
-    window.location.href = '/login.html';
-    throw new Error('unauthenticated');
+    window.location.href = "/login.html";
+    throw new Error("unauthenticated");
   }
 
   const text = await res.text();
@@ -30,7 +30,9 @@ async function request(path, options = {}) {
   }
 
   if (!res.ok) {
-    const err = new Error(data?.error?.message || `Request failed (${res.status})`);
+    const err = new Error(
+      data?.error?.message || `Request failed (${res.status})`,
+    );
     err.status = res.status;
     err.code = data?.error?.code;
     err.details = data?.error?.details;
@@ -41,12 +43,20 @@ async function request(path, options = {}) {
 }
 
 export const api = {
-  get: (path) => request(path, { method: 'GET' }),
+  get: (path) => request(path, { method: "GET" }),
   post: (path, body) =>
-    request(path, { method: 'POST', body: body ? JSON.stringify(body) : undefined }),
+    request(path, {
+      method: "POST",
+      body: body ? JSON.stringify(body) : undefined,
+    }),
   patch: (path, body) =>
-    request(path, { method: 'PATCH', body: JSON.stringify(body) }),
+    request(path, { method: "PATCH", body: JSON.stringify(body) }),
   // Raw binary upload (images): the Content-Type comes from the blob itself.
-  upload: (path, blob) => request(path, { method: 'POST', headers: { 'content-type': blob.type }, body: blob }),
-  del: (path) => request(path, { method: 'DELETE' }),
+  upload: (path, blob) =>
+    request(path, {
+      method: "POST",
+      headers: { "content-type": blob.type },
+      body: blob,
+    }),
+  del: (path) => request(path, { method: "DELETE" }),
 };

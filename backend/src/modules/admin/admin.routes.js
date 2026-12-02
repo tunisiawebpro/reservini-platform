@@ -4,6 +4,7 @@ import { requireAuth } from '../../middleware/auth.js';
 import { handler } from '../../utils/http.js';
 import { AppError } from '../../utils/AppError.js';
 import { isUuid } from '../../utils/validate.js';
+import { inviteMember, parseInviteInput } from '../members/team.service.js';
 
 const BUSINESS_TYPES = ['restaurant', 'cafe', 'lounge', 'snack', 'bakery', 'other'];
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -75,6 +76,39 @@ export function adminRouter() {
         if (err.code === '23505') throw new AppError(409, 'conflict', 'This slug is already used');
         throw err;
       }
+    })
+  );
+
+  router.post(
+    '/admin/restaurants/:id/owner-invitation',
+    requireAuth,
+    requirePlatformAdmin,
+    handler(async (req, res) => {
+      if (!isUuid(req.params.id)) throw new AppError(404, 'not_found', 'Restaurant not found');
+      const restaurant = await pool.query('select id, status from restaurants where id = $1', [
+        req.params.id,
+      ]);
+      if (!restaurant.rows[0]) throw new AppError(404, 'not_found', 'Restaurant not found');
+      if (restaurant.rows[0].status === 'suspended') {
+        throw new AppError(
+          409,
+          'restaurant_suspended',
+          'A suspended restaurant cannot be onboarded'
+        );
+      }
+
+      const { email } = parseInviteInput({ email: req.body?.email, role: 'owner' });
+      const result = await inviteMember({
+        restaurantId: restaurant.rows[0].id,
+        email,
+        role: 'owner',
+        actorUserId: req.user.id,
+      });
+      if (result.invited) {
+        res.status(201).json({ invited: true, invitation: result.invitation });
+        return;
+      }
+      res.status(201).json({ invited: false, memberId: result.memberId });
     })
   );
 

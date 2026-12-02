@@ -1,80 +1,221 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Demo Cafe A — Menu</title>
-  <link rel="stylesheet" href="/css/style.css">
-  <link rel="stylesheet" href="/css/customer.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-</head>
-<body>
-  <!-- Background 3D blur -->
-  <div class="bg-3d"></div>
-
-  <header class="app-header">
-    <div class="header-content">
-      <a href="/" class="brand-link">
-        <div class="brand-logo">🍽️</div>
-        <div class="brand-text">Restaurant Platform</div>
-      </a>
-      <nav class="header-nav">
-        <input type="search" id="search" placeholder="Search products..." class="search-input" />
-        <div id="chips" class="chips-container"></div>
-        <button class="btn cart-btn" id="cartBtn" aria-label="Open cart">
-          <span class="cart-icon">🛒</span>
-          <span class="cart-label">Cart</span>
-          <span id="cartCount" class="cart-badge">0</span>
-        </button>
-      </nav>
-    </div>
-  </header>
-
-  <!-- Venue header section -->
-  <section class="venue-section">
-    <div id="venueHead" class="venue-card">
-      <div id="cover" class="venue-cover"></div>
-      <div class="venue-info">
-        <h1 id="venueName" class="venue-title">Loading...</h1>
-        <p id="venueTagline" class="venue-subtitle"></p>
-      </div>
-    </div>
-    <div id="closedBanner" class="closed-banner hidden">
-      <div class="banner-content">
-        <span class="banner-icon">🚫</span>
-        <span class="banner-text" id="closedText">Orders are closed right now</span>
-      </div>
-    </div>
-  </section>
-
-  <!-- Main menu grid -->
-  <main class="menu-main">
-    <div id="restaurantHeader" class="restaurant-header"></div>
-    <div id="menu" class="menu-grid"></div>
-  </main>
-
-  <!-- Cart Drawer (3D slide) -->
-  <div id="drawer" class="cart-drawer hidden">
-    <div class="cart-overlay" id="scrim" hidden></div>
-    <div class="cart-panel">
-      <div class="cart-header">
-        <h2 class="cart-title">Your Cart</h2>
-        <button class="btn btn-ghost" id="closeCart" aria-label="Close cart">✕</button>
-      </div>
-      <div id="cartItems" class="cart-items"></div>
-      <div class="cart-footer">
-        <div class="cart-total-row">
-          <span>Total</span>
-          <span id="cartTotal">0.000 TND</span>
+<!doctype html>
+<html lang="fr" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#faf7f3" />
+    <meta
+      name="description"
+      content="Explorez le menu et commandez vos plats préférés."
+    />
+    <title>Menu</title>
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/ds.css" />
+    <link rel="stylesheet" href="/css/customer.css" />
+  </head>
+  <body class="menu-page">
+    <a class="skip-link" href="#menu" data-i18n="common.skip">Passer au menu</a>
+    <header class="app-header">
+      <div class="header-content">
+        <a
+          href="#top"
+          class="brand-link"
+          id="brandLink"
+          aria-label="Restaurant"
+        >
+          <span id="brandLogo" class="brand-logo" aria-hidden="true">🍽️</span>
+          <span class="brand-text" id="brandName"></span>
+        </a>
+        <div class="header-actions">
+          <label class="search-wrap">
+            <span class="visually-hidden" data-i18n="menu.searchLabel"
+              >Rechercher dans le menu</span
+            >
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input
+              type="search"
+              id="search"
+              placeholder="Rechercher un plat ou ingrédient"
+              class="search-input"
+              autocomplete="off"
+            />
+          </label>
+          <div class="language-switch" role="group" aria-label="Language">
+            <button
+              type="button"
+              class="language-btn"
+              data-lang="fr"
+              aria-label="Français"
+              aria-pressed="false"
+            >
+              FR
+            </button>
+            <button
+              type="button"
+              class="language-btn"
+              data-lang="en"
+              aria-label="English"
+              aria-pressed="false"
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              class="language-btn"
+              data-lang="ar"
+              aria-label="العربية"
+              aria-pressed="false"
+            >
+              ع
+            </button>
+          </div>
+          <button
+            class="btn cart-btn"
+            id="cartBtn"
+            type="button"
+            aria-label="Ouvrir le panier"
+            aria-controls="drawer"
+            aria-expanded="false"
+          >
+            <span class="cart-icon" aria-hidden="true">🛒</span>
+            <span class="cart-label" data-i18n="nav.cart">Panier</span>
+            <span id="cartCount" class="cart-badge" aria-live="polite">0</span>
+          </button>
         </div>
-        <button class="btn btn-primary btn-full" id="checkout" disabled>Checkout</button>
       </div>
-    </div>
-  </div>
+    </header>
 
-  <div id="toast"></div>
-  <script type="module" src="/js/customer/menu.js"></script>
-</body>
+    <main id="top">
+      <section class="venue-section" aria-label="Restaurant">
+        <div id="venueHead" class="venue-card" aria-busy="true">
+          <div class="venue-cover-placeholder" aria-hidden="true"></div>
+          <div class="venue-copy">
+            <p class="venue-eyebrow" data-i18n="menu.welcome">BIENVENUE</p>
+            <h1
+              id="venueName"
+              class="venue-title"
+              data-i18n="menu.loadingVenue"
+            >
+              Chargement…
+            </h1>
+            <p
+              id="venueTagline"
+              class="venue-subtitle"
+              data-i18n="menu.loading"
+            >
+              Préparation du menu
+            </p>
+          </div>
+        </div>
+        <div id="closedBanner" class="closed-banner" role="status" hidden></div>
+      </section>
+
+      <section class="menu-main" aria-labelledby="menuTitle">
+        <div class="menu-heading">
+          <div>
+            <p class="section-eyebrow" data-i18n="menu.eyebrow">
+              FAIT AVEC SOIN
+            </p>
+            <h2 id="menuTitle" data-i18n="menu.title">Notre menu</h2>
+            <p
+              id="menuDescription"
+              class="menu-description"
+              data-i18n="menu.subtitle"
+            >
+              Découvrez les saveurs de la maison.
+            </p>
+          </div>
+          <p id="menuCount" class="menu-count" aria-live="polite"></p>
+        </div>
+
+        <nav
+          id="categoryNav"
+          class="category-nav"
+          aria-label="Catégories du menu"
+          hidden
+        >
+          <div id="chips" class="chips-container"></div>
+        </nav>
+        <div
+          id="menu"
+          class="menu-sections"
+          aria-live="polite"
+          aria-busy="true"
+        >
+          <div class="menu-skeleton-grid" aria-hidden="true">
+            <div class="menu-skeleton-card">
+              <span></span><i></i><i></i><b></b>
+            </div>
+            <div class="menu-skeleton-card">
+              <span></span><i></i><i></i><b></b>
+            </div>
+            <div class="menu-skeleton-card">
+              <span></span><i></i><i></i><b></b>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div
+      id="drawer"
+      class="cart-drawer"
+      hidden
+      aria-hidden="true"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cartTitle"
+    >
+      <button
+        class="cart-overlay"
+        id="scrim"
+        type="button"
+        aria-label="Fermer le panier"
+        tabindex="-1"
+        hidden
+      ></button>
+      <section class="cart-panel">
+        <div class="cart-header">
+          <div>
+            <p class="section-eyebrow" data-i18n="cart.summary">
+              RÉCAPITULATIF
+            </p>
+            <h2 class="cart-title" id="cartTitle" data-i18n="cart.title">
+              Votre panier
+            </h2>
+          </div>
+          <button
+            class="btn btn-ghost close-cart"
+            id="closeCart"
+            type="button"
+            aria-label="Fermer le panier"
+          >
+            ✕
+          </button>
+        </div>
+        <div id="cartItems" class="cart-items"></div>
+        <div class="cart-footer">
+          <div class="cart-total-row">
+            <span data-i18n="cart.total">Total</span>
+            <strong id="cartTotal">0.000 TND</strong>
+          </div>
+          <button
+            class="btn btn-primary btn-full"
+            id="checkout"
+            type="button"
+            disabled
+            data-i18n="cart.checkout"
+          >
+            Commander
+          </button>
+          <p class="checkout-note" data-i18n="cart.checkoutNote">
+            Les frais éventuels sont confirmés par le restaurant.
+          </p>
+        </div>
+      </section>
+    </div>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="/js/customer/menu.js"></script>
+  </body>
 </html>

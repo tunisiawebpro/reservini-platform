@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Accept restaurant invitation</title>
+    <link rel="stylesheet" href="/css/ds.css" />
+    <link rel="stylesheet" href="/css/home.css" />
+  </head>
+  <body>
+    <main class="login-wrap">
+      <section class="card login-card">
+        <a class="muted" href="/login.html">← Professional sign in</a>
+        <div>
+          <p class="muted">Restaurant team</p>
+          <h1>You're invited</h1>
+          <p id="invitationVenue" class="muted"></p>
+        </div>
+        <div class="row">
+          <button class="btn" id="registerTab" type="button">
+            Create account
+          </button>
+          <button class="btn btn-ghost" id="loginTab" type="button">
+            I already have an account
+          </button>
+        </div>
+
+        <form id="registerForm" class="stack">
+          <div class="field">
+            <label for="registerName">Full name</label>
+            <input
+              class="input"
+              id="registerName"
+              name="fullName"
+              maxlength="120"
+              autocomplete="name"
+              required
+            />
+          </div>
+          <div class="field">
+            <label for="registerEmail">Invited email</label>
+            <input
+              class="input"
+              id="registerEmail"
+              name="email"
+              type="email"
+              maxlength="254"
+              autocomplete="email"
+              required
+            />
+          </div>
+          <div class="field">
+            <label for="registerPassword">Create password</label>
+            <input
+              class="input"
+              id="registerPassword"
+              name="password"
+              type="password"
+              minlength="8"
+              maxlength="200"
+              autocomplete="new-password"
+              required
+            />
+          </div>
+          <button class="btn" id="registerBtn" type="submit">
+            Create account and join
+          </button>
+        </form>
+
+        <form id="loginForm" class="stack" hidden>
+          <div class="field">
+            <label for="loginEmail">Email</label>
+            <input
+              class="input"
+              id="loginEmail"
+              name="email"
+              type="email"
+              maxlength="254"
+              autocomplete="username"
+              required
+            />
+          </div>
+          <div class="field">
+            <label for="loginPassword">Password</label>
+            <input
+              class="input"
+              id="loginPassword"
+              name="password"
+              type="password"
+              maxlength="200"
+              autocomplete="current-password"
+              required
+            />
+          </div>
+          <button class="btn" id="acceptBtn" type="submit">
+            Sign in and accept invitation
+          </button>
+        </form>
+
+        <p id="message" class="platform-feedback" role="status" hidden></p>
+        <p id="error" class="platform-feedback error" role="alert" hidden></p>
+      </section>
+    </main>
+    <script type="module" src="/js/pages/invite.js"></script>
+  </body>
+</html>

@@ -182,6 +182,40 @@ test('a revoked invitation cannot be accepted', async () => {
   assert.equal((await res.json()).error.code, 'invitation_revoked');
 });
 
+test('an invitation for an existing account can only be accepted once concurrently', async () => {
+  const email = `accept-${rand}@example.com`;
+  const createdInvitation = await api(
+    'POST',
+    `/restaurants/${slug.a}/team/invitations`,
+    cookie.ownerA,
+    { email, role: 'staff' }
+  );
+  const { invitation } = await createdInvitation.json();
+  const newUser = await pool.query(
+    `insert into users (email, password_hash, full_name)
+     values ($1, $2, $3) returning id, email`,
+    [email, passwordHash, 'New Invitee']
+  );
+  created.users.push(newUser.rows[0].id);
+  const inviteeCookie = await login(newUser.rows[0]);
+  const accept = () =>
+    api('POST', `/restaurants/${slug.a}/team/invitations/accept`, inviteeCookie, {
+      token: invitation.token,
+    });
+
+  const responses = await Promise.all([accept(), accept()]);
+  assert.deepEqual(responses.map((response) => response.status).sort(), [200, 409]);
+  const rejected = responses.find((response) => response.status === 409);
+  assert.equal((await rejected.json()).error.code, 'invitation_used');
+  const membership = await pool.query(
+    `select count(*)::int as count
+       from restaurant_members
+      where restaurant_id = $1 and user_id = $2`,
+    [ridA, newUser.rows[0].id]
+  );
+  assert.equal(membership.rows[0].count, 1);
+});
+
 test('a staff member cannot invite anybody', async () => {
   await expectError(
     await api('POST', `/restaurants/${slug.a}/team/invitations`, cookie.staffA, {

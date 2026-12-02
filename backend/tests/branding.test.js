@@ -188,6 +188,57 @@ test('platform admin creates a venue; others cannot; duplicates and bad input fa
     restaurant.id,
   ]);
   assert.equal(settings.rowCount, 1);
+  const ownerEmail = `new-owner-${rand}@example.com`;
+  assert.equal(
+    (
+      await api('POST', `/admin/restaurants/${restaurant.id}/owner-invitation`, cookie.owner, {
+        email: ownerEmail,
+      })
+    ).status,
+    403
+  );
+  const invitationResponse = await api(
+    'POST',
+    `/admin/restaurants/${restaurant.id}/owner-invitation`,
+    cookie.admin,
+    { email: ownerEmail }
+  );
+  assert.equal(invitationResponse.status, 201);
+  const { invitation } = await invitationResponse.json();
+  assert.equal(invitation.role, 'owner');
+  const registration = await api(
+    'POST',
+    `/restaurants/${restaurant.slug}/team/invitations/register`,
+    null,
+    {
+      token: invitation.token,
+      email: ownerEmail,
+      fullName: 'New Restaurant Owner',
+      password: 'owner-onboarding-password',
+    }
+  );
+  assert.equal(registration.status, 201);
+  const newOwner = await pool.query('select id from users where email = $1', [ownerEmail]);
+  created.users.push(newOwner.rows[0].id);
+  const membership = await pool.query(
+    `select m.role from restaurant_members m
+      where m.restaurant_id = $1 and m.user_id = $2`,
+    [restaurant.id, newOwner.rows[0].id]
+  );
+  assert.equal(membership.rows[0].role, 'owner');
+  const reused = await api(
+    'POST',
+    `/restaurants/${restaurant.slug}/team/invitations/register`,
+    null,
+    {
+      token: invitation.token,
+      email: ownerEmail,
+      fullName: 'New Restaurant Owner',
+      password: 'owner-onboarding-password',
+    }
+  );
+  assert.equal(reused.status, 409);
+  assert.equal((await reused.json()).error.code, 'invitation_used');
   assert.equal((await make(cookie.admin, { name: 'N', slug: s })).status, 409);
   for (const body of [
     { slug: s },

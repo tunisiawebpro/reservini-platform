@@ -89,10 +89,9 @@ try {
   const rid = found.rows[0].id;
   await client.query(`update restaurants set business_type = 'cafe' where id = $1`, [rid]);
   await client.query(
-  `update restaurant_settings set tagline = 'Le café de démonstration', brand_color = '#0f766e', accepting_orders = true where restaurant_id = $1`,
-  [rid]
-);
-
+    `update restaurant_settings set tagline = 'Le café de démonstration', brand_color = '#0f766e', accepting_orders = true where restaurant_id = $1`,
+    [rid]
+  );
 
   for (const [ci, c] of MENU.entries()) {
     const cat = await client.query(

@@ -1,9 +1,76 @@
-.home-hero { padding-block: 72px 40px; background: radial-gradient(900px 420px at 80% -10%, var(--brand-soft), transparent 70%); text-align: center; }
-.home-hero h1 { max-inline-size: 16ch; margin-inline: auto; } .home-hero p { max-inline-size: 52ch; margin-inline: auto; font-size: 1.1rem; }
-.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 20px; padding-block: 8px 24px; }
-.choice { display: grid; gap: 12px; align-content: start; } .choice h2 { margin: 0; font-size: 1.3rem; } .choice .tag { font-size: 2rem; }
-.steps3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; padding-block: 16px 48px; text-align: center; }
-.steps3 .n { inline-size: 44px; block-size: 44px; border-radius: 50%; background: var(--brand); color: #fff; display: grid; place-items: center; font-weight: 800; margin: 0 auto 8px; }
-.home-foot { text-align: center; padding-block: 24px 40px; color: var(--ink-3); font-size: .9rem; }
-.login-wrap { min-block-size: 100dvh; display: grid; place-items: center; padding: 24px; background: radial-gradient(800px 380px at 80% -10%, var(--brand-soft), transparent 70%); }
-.login-card { inline-size: min(420px, 100%); display: grid; gap: 14px; }
+.home-hero {
+  padding-block: 72px 40px;
+  background: radial-gradient(
+    900px 420px at 80% -10%,
+    var(--brand-soft),
+    transparent 70%
+  );
+  text-align: center;
+}
+.home-hero h1 {
+  max-inline-size: 16ch;
+  margin-inline: auto;
+}
+.home-hero p {
+  max-inline-size: 52ch;
+  margin-inline: auto;
+  font-size: 1.1rem;
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 20px;
+  padding-block: 8px 24px;
+}
+.choice {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.choice h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+.choice .tag {
+  font-size: 2rem;
+}
+.steps3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  padding-block: 16px 48px;
+  text-align: center;
+}
+.steps3 .n {
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  margin: 0 auto 8px;
+}
+.home-foot {
+  text-align: center;
+  padding-block: 24px 40px;
+  color: var(--ink-3);
+  font-size: 0.9rem;
+}
+.login-wrap {
+  min-block-size: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(
+    800px 380px at 80% -10%,
+    var(--brand-soft),
+    transparent 70%
+  );
+}
+.login-card {
+  inline-size: min(420px, 100%);
+  display: grid;
+  gap: 14px;
+}

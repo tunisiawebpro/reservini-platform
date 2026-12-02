@@ -41,6 +41,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Audit production dependencies
+        run: npm audit --omit=dev
+
       - name: Lint
         run: npm run lint
 
@@ -65,7 +68,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build image
-        run: docker build -t restaurant-api:ci backend
+        run: docker build -f backend/Dockerfile -t restaurant-api:ci .
 
   frontend:
     name: Frontend (lint + test)

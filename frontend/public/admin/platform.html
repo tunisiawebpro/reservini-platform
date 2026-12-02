@@ -1,29 +1,96 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Restaurant Platform — Admin</title>
-  <link rel="stylesheet" href="/css/style.css">
-</head>
-<body>
-  <header>
-    <a href="/dashboard.html" class="brand">Restaurant Platform</a>
-    <nav>
-      <a href="#" id="logoutBtn" style="color:#9ca3af;">Sign out</a>
-    </nav>
-  </header>
-  <main>
-    <h1 class="page-title">Platform Administration</h1>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Platform Administration</title>
+    <link rel="stylesheet" href="/css/ds.css" />
+    <link rel="stylesheet" href="/css/admin.css" />
+    <link rel="stylesheet" href="/css/admin-platform.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="side" aria-label="Platform navigation">
+        <a class="on" href="/admin/platform.html" aria-current="page"
+          >Platform</a
+        >
+        <a href="/dashboard.html">Dashboard</a>
+        <a href="#" id="logoutBtn">Sign out</a>
+      </aside>
+      <main class="page">
+        <div>
+          <p class="muted">Platform operations</p>
+          <h1>Restaurant administration</h1>
+          <p>Create a restaurant, invite its owner, and manage its status.</p>
+        </div>
 
-    <div class="card">
-      <div class="card-title">All Restaurants</div>
-      <div id="restaurantsContainer"></div>
+        <section class="card stack" aria-labelledby="createTitle">
+          <div>
+            <h2 id="createTitle">Add a restaurant</h2>
+            <p class="muted">
+              The new restaurant starts in onboarding until you activate it.
+            </p>
+          </div>
+          <form id="createRestaurantForm" class="platform-create-form">
+            <div class="field">
+              <label for="restaurantName">Restaurant name</label>
+              <input
+                class="input"
+                id="restaurantName"
+                name="name"
+                maxlength="120"
+                required
+              />
+            </div>
+            <div class="field">
+              <label for="restaurantSlug">Menu URL name</label>
+              <input
+                class="input"
+                id="restaurantSlug"
+                name="slug"
+                minlength="2"
+                maxlength="60"
+                pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                autocomplete="off"
+                required
+              />
+            </div>
+            <div class="field">
+              <label for="businessType">Business type</label>
+              <select class="input" id="businessType" name="businessType">
+                <option value="restaurant">Restaurant</option>
+                <option value="cafe">Café</option>
+                <option value="lounge">Lounge</option>
+                <option value="snack">Snack</option>
+                <option value="bakery">Bakery</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <button class="btn" type="submit" id="createRestaurantBtn">
+              Create restaurant
+            </button>
+          </form>
+          <p
+            id="createResult"
+            class="platform-feedback"
+            role="status"
+            hidden
+          ></p>
+        </section>
+
+        <section class="stack" aria-labelledby="restaurantsTitle">
+          <div class="row platform-list-heading">
+            <h2 id="restaurantsTitle">Restaurants</h2>
+            <button class="btn btn-ghost" id="refreshRestaurants" type="button">
+              Refresh
+            </button>
+          </div>
+          <p id="error" class="platform-feedback error" role="alert" hidden></p>
+          <div id="restaurantsContainer" class="stack" aria-live="polite"></div>
+        </section>
+      </main>
     </div>
-
-    <p id="error" style="color:#dc2626; font-size:0.9rem; margin-top:1rem; display:none;"></p>
-  </main>
-  <div id="toast"></div>
-  <script type="module" src="/js/admin/platform.js"></script>
-</body>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="/js/admin/platform.js"></script>
+  </body>
 </html>

@@ -25,6 +25,7 @@ import { checkConnection } from './db/pool.js';
 export function createApp(options = {}) {
   const app = express();
   app.disable('x-powered-by');
+  if (env.trustProxyHops > 0) app.set('trust proxy', env.trustProxyHops);
   // Full helmet (nosniff, frame protection, HSTS, ...) with a strict CSP: no inline scripts and
   // no inline event handlers (every page loads its script from a file). Inline styles are allowed
   // because the UI sets style attributes. data: images are used for the photo preview.
@@ -120,7 +121,7 @@ export function createApp(options = {}) {
   app.use('/api/v1', optionsRouter());
   app.use('/api/v1', imagesRouter());
   // The stream router must come first: "/orders/stream" would otherwise match "/orders/:id".
-  app.use('/api/v1', ordersStreamRouter());
+  app.use('/api/v1', ordersStreamRouter({ heartbeatMs: options.streamHeartbeatMs }));
   app.use('/api/v1', staffOrdersRouter());
   app.use('/api/v1', settingsRouter());
   app.use('/api/v1', adminRouter());

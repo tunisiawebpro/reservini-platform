@@ -1,0 +1,9 @@
+**/node_modules
+**/.git
+**/.env*
+**/uploads
+**/uploads-test
+**/coverage
+**/tests
+**/*.log
+**/.tmp*

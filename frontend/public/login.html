@@ -1,25 +1,61 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr" dir="ltr">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Espace professionnel — Connexion</title>
-  <link rel="stylesheet" href="/css/ds.css">
-  <link rel="stylesheet" href="/css/home.css">
-</head>
-<body>
-  <div class="login-wrap">
-    <form class="card login-card" id="loginForm">
-      <a href="/" class="muted" style="text-decoration:none">← Accueil</a>
-      <h1 style="margin:0;font-size:1.7rem">Espace professionnel</h1>
-      <p style="margin:0">Connectez-vous pour gérer votre établissement. Un compte peut gérer plusieurs établissements.</p>
-      <div class="field"><label for="email">Email</label><input class="input" type="email" id="email" name="email" required autocomplete="username" placeholder="vous@exemple.com"></div>
-      <div class="field"><label for="password">Mot de passe</label><input class="input" type="password" id="password" name="password" required autocomplete="current-password"></div>
-      <p id="error" role="alert" style="color:var(--bad);margin:0;font-size:.92rem;display:none"></p>
-      <button type="submit" class="btn" id="loginBtn">Se connecter</button>
-      <p class="muted" style="margin:0;font-size:.85rem">Vous êtes client ? Pas besoin de compte : scannez le QR code de votre table.</p>
-    </form>
-  </div>
-  <script type="module" src="/js/pages/login.js"></script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Espace professionnel — Connexion</title>
+    <link rel="stylesheet" href="/css/ds.css" />
+    <link rel="stylesheet" href="/css/home.css" />
+  </head>
+  <body>
+    <div class="login-wrap">
+      <form class="card login-card" id="loginForm">
+        <a href="/" class="muted" style="text-decoration: none">← Accueil</a>
+        <h1 style="margin: 0; font-size: 1.7rem">Espace professionnel</h1>
+        <p style="margin: 0">
+          Connectez-vous pour gérer votre établissement. Un compte peut gérer
+          plusieurs établissements.
+        </p>
+        <div class="field">
+          <label for="email">Email</label
+          ><input
+            class="input"
+            type="email"
+            id="email"
+            name="email"
+            required
+            autocomplete="username"
+            placeholder="vous@exemple.com"
+          />
+        </div>
+        <div class="field">
+          <label for="password">Mot de passe</label
+          ><input
+            class="input"
+            type="password"
+            id="password"
+            name="password"
+            required
+            autocomplete="current-password"
+          />
+        </div>
+        <p
+          id="error"
+          role="alert"
+          style="
+            color: var(--bad);
+            margin: 0;
+            font-size: 0.92rem;
+            display: none;
+          "
+        ></p>
+        <button type="submit" class="btn" id="loginBtn">Se connecter</button>
+        <p class="muted" style="margin: 0; font-size: 0.85rem">
+          Vous êtes client ? Pas besoin de compte : scannez le QR code de votre
+          table.
+        </p>
+      </form>
+    </div>
+    <script type="module" src="/js/pages/login.js"></script>
+  </body>
 </html>

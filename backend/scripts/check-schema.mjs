@@ -7,7 +7,7 @@ const orphans = await pool.query(
      from restaurants r
      left join restaurant_settings s on s.restaurant_id = r.id
     where s.restaurant_id is null
-       and r.slug like 'settings-%' or r.slug like 'stafford-%'`
+      and (r.slug like 'settings-%' or r.slug like 'stafford-%')`
 );
 
 for (const row of orphans.rows) {

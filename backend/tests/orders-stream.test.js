@@ -34,7 +34,7 @@ async function addUser(label, rid, role) {
 }
 
 before(async () => {
-  server = createApp().listen(0);
+  server = createApp({ streamHeartbeatMs: 50 }).listen(0);
   base = `http://localhost:${server.address().port}`;
   const rid = {};
   for (const k of ['a', 'b']) {
@@ -84,6 +84,15 @@ const placeOrder = (key = crypto.randomUUID()) =>
       items: [{ productId, quantity: 1 }],
     }),
   });
+const nextEvent = async (reader) => {
+  let text = '';
+  while (!text.includes('data: ')) {
+    const { value, done } = await reader.read();
+    if (done) return 'closed';
+    text += new TextDecoder().decode(value);
+  }
+  return 'event';
+};
 
 test('the stream needs a login and belongs to the venue team only', async () => {
   assert.equal((await open(slug.a)).res.status, 401);
@@ -110,6 +119,7 @@ test('a team member receives new orders live, and the stream is not shadowed by 
     }
   };
   await read(': connected');
+  await read(': keep-alive');
   assert.equal((await placeOrder()).status, 201);
   await read('order_created');
   ctl.abort();
@@ -126,7 +136,7 @@ test('a team of another venue never receives these events', async () => {
   await reader.read();
   await placeOrder();
   const got = await Promise.race([
-    reader.read().then(() => 'event'),
+    nextEvent(reader),
     new Promise((r) => setTimeout(() => r('quiet'), 700)),
   ]);
   ctl.abort();
@@ -142,7 +152,7 @@ test('a retried submission does not notify the staff a second time', async () =>
   await reader.read();
   assert.equal((await placeOrder(key)).status, 200);
   const got = await Promise.race([
-    reader.read().then(() => 'event'),
+    nextEvent(reader),
     new Promise((r) => setTimeout(() => r('quiet'), 700)),
   ]);
   ctl.abort();

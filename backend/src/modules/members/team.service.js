@@ -137,77 +137,115 @@ export async function revokeInvitation({ restaurantId, invitationId }) {
 // signed in, so the account exists; the invitation binds that account to
 // the restaurant.
 export async function acceptInvitation({ restaurantId, token, userId }) {
-  const r = await pool.query(
-    `select id, email, role, expires_at, accepted_at, revoked_at
-       from team_invitations
-      where restaurant_id = $1 and token = $2`,
-    [restaurantId, token]
-  );
-  const invitation = r.rows[0];
-  if (!invitation) throw notFound();
-  if (invitation.accepted_at) throw conflict('invitation_used', 'This invitation was already used');
-  if (invitation.revoked_at) throw conflict('invitation_revoked', 'This invitation was revoked');
-  if (new Date(invitation.expires_at) < new Date()) {
-    throw conflict('invitation_expired', 'This invitation has expired');
-  }
+  const client = await pool.connect();
+  try {
+    await client.query('begin');
+    const r = await client.query(
+      `select id, email, role, expires_at, accepted_at, revoked_at
+         from team_invitations
+        where restaurant_id = $1 and token = $2
+        for update`,
+      [restaurantId, token]
+    );
+    const invitation = r.rows[0];
+    if (!invitation) throw notFound();
+    if (invitation.accepted_at)
+      throw conflict('invitation_used', 'This invitation was already used');
+    if (invitation.revoked_at) throw conflict('invitation_revoked', 'This invitation was revoked');
+    if (new Date(invitation.expires_at) < new Date()) {
+      throw conflict('invitation_expired', 'This invitation has expired');
+    }
 
-  // The invitation is bound to one address. A different account may not use it.
-  const user = await pool.query('select id, email from users where id = $1', [userId]);
-  if (!user.rows[0]) throw notFound();
-  if (user.rows[0].email !== invitation.email) {
-    throw forbidden('This invitation was issued to a different email address');
-  }
+    // The invitation is bound to one address. A different account may not use it.
+    const user = await client.query('select id, email from users where id = $1', [userId]);
+    if (!user.rows[0]) throw notFound();
+    if (user.rows[0].email !== invitation.email) {
+      throw forbidden('This invitation was issued to a different email address');
+    }
 
-  await pool.query(
-    `insert into restaurant_members (restaurant_id, user_id, role)
-     values ($1, $2, $3)
-     on conflict (restaurant_id, user_id) do update
-       set role = excluded.role, active = true`,
-    [restaurantId, userId, invitation.role]
-  );
-  await pool.query('update team_invitations set accepted_at = now() where id = $1', [
-    invitation.id,
-  ]);
-  return { role: invitation.role };
+    await client.query(
+      `insert into restaurant_members (restaurant_id, user_id, role)
+       values ($1, $2, $3)
+       on conflict (restaurant_id, user_id) do update
+         set role = excluded.role, active = true`,
+      [restaurantId, userId, invitation.role]
+    );
+    await client.query('update team_invitations set accepted_at = now() where id = $1', [
+      invitation.id,
+    ]);
+    await client.query('commit');
+    return { role: invitation.role };
+  } catch (err) {
+    try {
+      await client.query('rollback');
+    } catch (rollbackError) {
+      console.error('Failed to roll back invitation acceptance', rollbackError);
+    }
+    throw err;
+  } finally {
+    client.release();
+  }
 }
 
 // Registers a new account from an invitation and accepts it in one step.
 export async function registerFromInvitation({ restaurantId, token, email, fullName, password }) {
-  const r = await pool.query(
-    `select id, email, role, expires_at, accepted_at, revoked_at
-       from team_invitations
-      where restaurant_id = $1 and token = $2`,
-    [restaurantId, token]
-  );
-  const invitation = r.rows[0];
-  if (!invitation) throw notFound();
-  if (invitation.accepted_at) throw conflict('invitation_used', 'This invitation was already used');
-  if (invitation.revoked_at) throw conflict('invitation_revoked', 'This invitation was revoked');
-  if (new Date(invitation.expires_at) < new Date()) {
-    throw conflict('invitation_expired', 'This invitation has expired');
-  }
-  if (email.trim().toLowerCase() !== invitation.email) {
-    throw forbidden('This invitation was issued to a different email address');
-  }
+  const client = await pool.connect();
+  try {
+    await client.query('begin');
+    const r = await client.query(
+      `select id, email, role, expires_at, accepted_at, revoked_at
+         from team_invitations
+        where restaurant_id = $1 and token = $2
+        for update`,
+      [restaurantId, token]
+    );
+    const invitation = r.rows[0];
+    if (!invitation) throw notFound();
+    if (invitation.accepted_at)
+      throw conflict('invitation_used', 'This invitation was already used');
+    if (invitation.revoked_at) throw conflict('invitation_revoked', 'This invitation was revoked');
+    if (new Date(invitation.expires_at) < new Date()) {
+      throw conflict('invitation_expired', 'This invitation has expired');
+    }
+    if (email.trim().toLowerCase() !== invitation.email) {
+      throw forbidden('This invitation was issued to a different email address');
+    }
 
-  const passwordHash = await hashPassword(password);
-  const user = await pool.query(
-    `insert into users (email, password_hash, full_name)
-     values ($1, $2, $3)
-     returning id`,
-    [email.trim().toLowerCase(), passwordHash, fullName.trim()]
-  );
-  const userId = user.rows[0].id;
+    const passwordHash = await hashPassword(password);
+    const user = await client.query(
+      `insert into users (email, password_hash, full_name)
+       values ($1, $2, $3)
+       returning id`,
+      [email.trim().toLowerCase(), passwordHash, fullName.trim()]
+    );
+    const userId = user.rows[0].id;
 
-  await pool.query(
-    `insert into restaurant_members (restaurant_id, user_id, role)
-     values ($1, $2, $3)`,
-    [restaurantId, userId, invitation.role]
-  );
-  await pool.query('update team_invitations set accepted_at = now() where id = $1', [
-    invitation.id,
-  ]);
-  return { userId, role: invitation.role };
+    await client.query(
+      `insert into restaurant_members (restaurant_id, user_id, role)
+       values ($1, $2, $3)`,
+      [restaurantId, userId, invitation.role]
+    );
+    await client.query('update team_invitations set accepted_at = now() where id = $1', [
+      invitation.id,
+    ]);
+    await client.query('commit');
+    return { userId, role: invitation.role };
+  } catch (err) {
+    try {
+      await client.query('rollback');
+    } catch (rollbackError) {
+      console.error('Failed to roll back invitation registration', rollbackError);
+    }
+    if (err.code === '23505' && err.constraint === 'users_email_key') {
+      throw conflict(
+        'account_exists',
+        'An account already exists for this email; sign in to accept the invitation'
+      );
+    }
+    throw err;
+  } finally {
+    client.release();
+  }
 }
 
 // Changes the role or the active flag of a member.

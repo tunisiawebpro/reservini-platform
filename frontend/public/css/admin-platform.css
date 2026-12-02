@@ -1,0 +1,52 @@
+.platform-create-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--s4);
+  align-items: end;
+}
+.platform-create-form .btn {
+  min-block-size: 48px;
+}
+.platform-list-heading {
+  justify-content: space-between;
+}
+.platform-list-heading h2 {
+  margin: 0;
+}
+.platform-restaurant {
+  display: grid;
+  gap: var(--s4);
+}
+.platform-restaurant-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 240px);
+  gap: var(--s4);
+  align-items: center;
+}
+.platform-restaurant-summary h3,
+.platform-restaurant-summary p {
+  margin-block-end: var(--s2);
+}
+.platform-owner-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--s3);
+  align-items: end;
+}
+.platform-feedback {
+  margin: 0;
+  color: var(--ok);
+  overflow-wrap: anywhere;
+}
+.platform-feedback.error {
+  color: var(--bad);
+}
+.platform-feedback a {
+  font-weight: 700;
+}
+@media (max-width: 700px) {
+  .platform-restaurant-summary,
+  .platform-owner-form {
+    grid-template-columns: 1fr;
+  }
+}

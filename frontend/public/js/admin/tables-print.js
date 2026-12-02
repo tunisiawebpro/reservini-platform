@@ -1,26 +1,40 @@
-// Printable sheet: one card per table with a QR code to stick on it.
-import { api } from '/js/core/api.js';
-import { escapeHtml } from '/js/core/ui.js';
-import { toast } from '/js/core/motion.js';
+// Printable face for one combined QR + NFC card per table.
+import { api } from "/js/core/api.js";
+import { escapeHtml } from "/js/core/ui.js";
+import { toast } from "/js/core/motion.js";
 
 const params = new URLSearchParams(location.search);
-const slug = params.get('slug') || '';
-const only = params.get('id');
+const slug = params.get("slug") || "";
+const only = params.get("id");
 const base = `/restaurants/${encodeURIComponent(slug)}`;
 
-document.getElementById('print').addEventListener('click', () => window.print());
-document.getElementById('back').href = `/admin/tables.html?slug=${encodeURIComponent(slug)}`;
+document
+  .getElementById("print")
+  .addEventListener("click", () => window.print());
+document.getElementById("back").href =
+  `/admin/tables.html?slug=${encodeURIComponent(slug)}`;
 
 (async function start() {
   try {
-    const [{ restaurants }, { tables }] = await Promise.all([api.get('/restaurants'), api.get(`${base}/tables`)]);
-    const venue = restaurants.find((r) => r.slug === slug)?.name ?? '';
+    const [{ restaurants }, { tables }] = await Promise.all([
+      api.get("/restaurants"),
+      api.get(`${base}/tables`),
+    ]);
+    const venue = restaurants.find((r) => r.slug === slug)?.name ?? "";
     const list = only ? tables.filter((t) => t.id === only) : tables;
-    document.title = `QR des tables — ${venue}`;
-    document.getElementById('sheet').innerHTML = list.length
-      ? list.map((t) => `<section class="qrcard"><div class="venue">${escapeHtml(venue)}</div><div class="cta">Scannez pour commander</div>
-          <img src="/api/v1${base}/tables/${encodeURIComponent(t.id)}/qr.svg?v=${encodeURIComponent(t.tokenRotatedAt ?? '0')}" alt="QR de la table ${escapeHtml(t.label)}">
-          <div class="label">${escapeHtml(t.label)}</div><div class="sub">Ouvrez l’appareil photo de votre téléphone</div></section>`).join('')
+    document.title = `Cartes QR + NFC — ${venue}`;
+    document.getElementById("sheet").innerHTML = list.length
+      ? list
+          .map(
+            (
+              t,
+            ) => `<section class="qrcard"><div class="venue">${escapeHtml(venue)}</div><div class="cta">Votre carte QR + NFC</div>
+          <img src="/api/v1${base}/tables/${encodeURIComponent(t.id)}/qr.svg?v=${encodeURIComponent(t.tokenRotatedAt ?? "0")}" alt="QR de la table ${escapeHtml(t.label)}">
+          <div class="label">${escapeHtml(t.label)}</div><div class="card-actions"><span class="card-action"><span aria-hidden="true">▦</span> Scannez le QR</span><span class="card-action nfc-action"><span aria-hidden="true">)))</span> Approchez le téléphone du symbole NFC</span></div></section>`,
+          )
+          .join("")
       : '<p class="muted" style="padding:24px">Aucune table à imprimer.</p>';
-  } catch (err) { if (err.status !== 401) toast(err.message, 'bad'); }
+  } catch (err) {
+    if (err.status !== 401) toast(err.message, "bad");
+  }
 })();

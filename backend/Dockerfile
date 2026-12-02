@@ -4,22 +4,25 @@
 # files are copied into the final image.
 
 FROM node:22-alpine AS deps
-WORKDIR /app
-COPY package.json package-lock.json ./
+WORKDIR /app/backend
+COPY backend/package.json backend/package-lock.json ./
 # argon2 ships prebuilt binaries; --ignore-scripts would break the install.
 RUN npm ci --omit=dev
 
 FROM node:22-alpine AS runtime
 ENV NODE_ENV=production
-WORKDIR /app
 
 # Run as a non-root user.
 RUN addgroup -S app && adduser -S app -G app
 
-COPY --from=deps --chown=app:app /app/node_modules ./node_modules
-COPY --chown=app:app package.json ./
-COPY --chown=app:app src ./src
-COPY --chown=app:app migrations ./migrations
+WORKDIR /app/backend
+COPY --from=deps --chown=app:app /app/backend/node_modules ./node_modules
+COPY --chown=app:app backend/package.json ./package.json
+COPY --chown=app:app backend/src ./src
+COPY --chown=app:app backend/migrations ./migrations
+COPY --chown=app:app backend/scripts ./scripts
+COPY --chown=app:app frontend/public /app/frontend/public
+RUN mkdir -p uploads && chown app:app uploads
 
 USER app
 EXPOSE 3000

@@ -1,42 +1,74 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr" dir="ltr">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Commandez à table — restaurants et cafés</title>
-  <link rel="stylesheet" href="/css/ds.css">
-  <link rel="stylesheet" href="/css/home.css">
-</head>
-<body>
-  <section class="home-hero">
-    <div class="container stack">
-      <h1 class="reveal">Commandez à table, sans attendre.</h1>
-      <p class="reveal">Une seule plateforme pour les restaurants et les cafés : menu numérique, commandes en direct, cuisine et suivi pour le client.</p>
-    </div>
-  </section>
-  <main class="container">
-    <div class="choices">
-      <section class="card choice reveal" aria-labelledby="client-title">
-        <span class="tag" aria-hidden="true">🍽️</span>
-        <h2 id="client-title">Vous êtes client ?</h2>
-        <p>Scannez le QR code posé sur votre table, ou approchez votre téléphone de la carte NFC : le menu de l’établissement où vous êtes s’ouvre directement.</p>
-        <p class="muted" style="margin:0;font-size:.9rem">Rien à installer, pas de compte à créer. Vous payez sur place.</p>
-      </section>
-      <section class="card choice reveal" aria-labelledby="pro-title">
-        <span class="tag" aria-hidden="true">☕</span>
-        <h2 id="pro-title">Restaurant ou café ?</h2>
-        <p>Gérez votre menu, vos tables et vos QR, recevez les commandes en cuisine et retrouvez tout l’historique.</p>
-        <a class="btn btn-soft" href="/login.html">Espace professionnel</a>
-        <p class="muted" style="margin:0;font-size:.9rem">Réservé à l’équipe de l’établissement. Les clients n’ont pas besoin de compte.</p>
-      </section>
-    </div>
-    <div class="steps3">
-      <div class="reveal"><div class="n">1</div><strong>Scannez</strong><p>Le QR de votre table ouvre le menu.</p></div>
-      <div class="reveal"><div class="n">2</div><strong>Commandez</strong><p>Choisissez vos plats et envoyez en un geste.</p></div>
-      <div class="reveal"><div class="n">3</div><strong>Suivez</strong><p>Vous voyez l’avancement de votre commande en direct.</p></div>
-    </div>
-  </main>
-  <footer class="home-foot">Paiement sur place, au restaurant ou au café.</footer>
-  <script type="module" src="/js/pages/home.js"></script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Commandez à table — restaurants et cafés</title>
+    <link rel="stylesheet" href="/css/ds.css" />
+    <link rel="stylesheet" href="/css/home.css" />
+  </head>
+  <body>
+    <section class="home-hero">
+      <div class="container stack">
+        <h1 class="reveal">Commandez à table, sans attendre.</h1>
+        <p class="reveal">
+          Une seule plateforme pour les restaurants et les cafés : menu
+          numérique, commandes en direct, cuisine et suivi pour le client.
+        </p>
+      </div>
+    </section>
+    <main class="container">
+      <div class="choices">
+        <section class="card choice reveal" aria-labelledby="client-title">
+          <span class="tag" aria-hidden="true">🍽️</span>
+          <h2 id="client-title">Vous êtes client ?</h2>
+          <p>
+            Scannez le QR code imprimé sur la carte de votre table ou approchez
+            votre téléphone de la puce NFC intégrée à cette même carte. Le menu
+            du restaurant s’ouvre directement.
+          </p>
+          <p class="muted" style="margin: 0; font-size: 0.9rem">
+            Rien à installer, pas de compte à créer. Vous payez sur place.
+          </p>
+        </section>
+        <section class="card choice reveal" aria-labelledby="pro-title">
+          <span class="tag" aria-hidden="true">☕</span>
+          <h2 id="pro-title">Restaurant ou café ?</h2>
+          <p>
+            Gérez votre menu, vos tables et vos QR, recevez les commandes en
+            cuisine et retrouvez tout l’historique.
+          </p>
+          <a class="btn btn-soft" href="/login.html">Espace professionnel</a>
+          <p class="muted" style="margin: 0; font-size: 0.9rem">
+            Réservé à l’équipe de l’établissement. Les clients n’ont pas besoin
+            de compte.
+          </p>
+        </section>
+      </div>
+      <div class="steps3">
+        <div class="reveal">
+          <div class="n">1</div>
+          <strong>Scannez ou approchez</strong>
+          <p>
+            Une seule carte de table : QR imprimé et puce NFC ouvrent le même
+            menu.
+          </p>
+        </div>
+        <div class="reveal">
+          <div class="n">2</div>
+          <strong>Commandez</strong>
+          <p>Choisissez vos plats et envoyez en un geste.</p>
+        </div>
+        <div class="reveal">
+          <div class="n">3</div>
+          <strong>Suivez</strong>
+          <p>Vous voyez l’avancement de votre commande en direct.</p>
+        </div>
+      </div>
+    </main>
+    <footer class="home-foot">
+      Paiement sur place, au restaurant ou au café.
+    </footer>
+    <script type="module" src="/js/pages/home.js"></script>
+  </body>
 </html>

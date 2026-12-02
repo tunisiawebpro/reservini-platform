@@ -1,7 +1,87 @@
-body { background: #fff; }
-.toolbar { position: sticky; inset-block-start: 0; background: var(--surface); border-block-end: 1px solid var(--line); padding: 10px 16px; z-index: 5; }
-.sheet { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; padding: 16px; max-inline-size: 900px; margin-inline: auto; }
-.qrcard { border: 2px dashed #bbb; border-radius: 18px; padding: 22px 18px; text-align: center; break-inside: avoid; page-break-inside: avoid; }
-.qrcard img { inline-size: min(100%, 280px); block-size: auto; aspect-ratio: 1; }
-.qrcard .venue { font-size: 1.15rem; font-weight: 800; } .qrcard .cta { font-size: 1.35rem; font-weight: 800; margin-block: 8px 4px; } .qrcard .label { font-size: 2.2rem; font-weight: 900; letter-spacing: -.02em; } .qrcard .sub { color: #555; font-size: .9rem; }
-@media print { .toolbar { display: none; } .sheet { padding: 0; gap: 10mm; max-inline-size: none; } .qrcard { border-color: #999; } @page { margin: 12mm; } }
+body {
+  background: #fff;
+}
+.toolbar {
+  position: sticky;
+  inset-block-start: 0;
+  background: var(--surface);
+  border-block-end: 1px solid var(--line);
+  padding: 10px 16px;
+  z-index: 5;
+}
+.sheet {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  padding: 16px;
+  max-inline-size: 900px;
+  margin-inline: auto;
+}
+.qrcard {
+  border: 2px dashed #bbb;
+  border-radius: 18px;
+  padding: 22px 18px;
+  text-align: center;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.qrcard img {
+  inline-size: min(100%, 280px);
+  block-size: auto;
+  aspect-ratio: 1;
+}
+.qrcard .venue {
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+.qrcard .cta {
+  font-size: 1.35rem;
+  font-weight: 800;
+  margin-block: 8px 4px;
+}
+.qrcard .label {
+  font-size: 2.2rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+.qrcard .sub {
+  color: #555;
+  font-size: 0.9rem;
+}
+.qrcard .card-actions {
+  display: grid;
+  gap: 7px;
+  margin-block-start: 10px;
+}
+.qrcard .card-action {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  color: #333;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+.qrcard .nfc-action span {
+  display: inline-flex;
+  min-width: 32px;
+  justify-content: center;
+  font-size: 1.1rem;
+  letter-spacing: -0.12em;
+}
+@media print {
+  .toolbar {
+    display: none;
+  }
+  .sheet {
+    padding: 0;
+    gap: 10mm;
+    max-inline-size: none;
+  }
+  .qrcard {
+    border-color: #999;
+  }
+  @page {
+    margin: 12mm;
+  }
+}

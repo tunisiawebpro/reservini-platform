@@ -1,246 +1,315 @@
-import { api } from '/js/core/api.js';
-import { statusBadge, formatMoney, formatDate, escapeHtml, showToast } from '/js/core/ui.js';
+import { api } from "/js/core/api.js";
+import {
+  statusBadge,
+  formatMoney,
+  formatDate,
+  escapeHtml,
+  showToast,
+} from "/js/core/ui.js";
 
 const params = new URLSearchParams(location.search);
-const slug = params.get('slug') || '';
-const orderId = params.get('id') || '';
-
-const container = document.getElementById('orderContainer');
-const error = document.getElementById('error');
-
+const slug = params.get("slug") || "";
+const orderId = params.get("id") || "";
+const container = document.getElementById("orderContainer");
+const error = document.getElementById("error");
+document.getElementById("backToOrders").href =
+  `/orders.html?slug=${encodeURIComponent(slug)}`;
 const ACTION_LABELS = {
-  accept: 'Accept',
-  reject: 'Reject',
-  prepare: 'Prepare',
-  ready: 'Ready',
-  complete: 'Complete',
-  cancel: 'Cancel',
+  accept: "Accept",
+  reject: "Reject",
+  prepare: "Start preparing",
+  ready: "Mark ready",
+  complete: "Complete",
+  cancel: "Cancel",
 };
-
 const ACTION_CLASSES = {
-  accept: 'kitchen',
-  reject: 'owner-manager',
-  prepare: 'kitchen',
-  ready: 'kitchen',
-  complete: 'owner-manager',
-  cancel: 'danger',
+  accept: "kitchen",
+  reject: "owner-manager",
+  prepare: "kitchen",
+  ready: "kitchen",
+  complete: "owner-manager",
+  cancel: "danger",
 };
+let role = "";
 
-async function loadOrder() {
-  try {
-    const data = await api.get(`/restaurants/${encodeURIComponent(slug)}/orders/${orderId}`);
-    const o = data.order;
-    if (!o) {
-      container.innerHTML = '<div class="empty-state">Order not found.</div>';
-      return;
-    }
+function getAvailableActions(status) {
+  const transitions = {
+    pending: ["accept", "reject", "cancel"],
+    accepted: ["prepare", "cancel"],
+    preparing: ["ready", "cancel"],
+    ready: ["complete"],
+  };
+  const allowedByRole = {
+    owner: ["accept", "reject", "prepare", "ready", "complete", "cancel"],
+    manager: ["accept", "reject", "prepare", "ready", "complete", "cancel"],
+    staff: ["accept", "reject", "prepare", "ready", "complete"],
+    kitchen: ["accept", "prepare", "ready"],
+  };
+  const allowed = allowedByRole[role] ?? [];
+  return (transitions[status] ?? []).filter((action) =>
+    allowed.includes(action),
+  );
+}
 
-    const isTerminal = ['completed', 'rejected', 'cancelled'].includes(o.status);
-    const canPay = o.payment_status === 'unpaid' && !isTerminal;
-    const canVoid = o.payment_status === 'paid';
-    const availableActions = getAvailableActions(o.status);
-
-    container.innerHTML = buildOrderHtml(o, isTerminal, canPay, canVoid, availableActions);
-
-    wireActions(availableActions);
-function buildOrderHtml(o, isTerminal, canPay, canVoid, availableActions) {
-  return `
-    <div class="order-header">
-      <div>
-        <h1 class="page-title">Order #${o.order_number}</h1>
-        <div class="order-meta">
-          Status: ${statusBadge(o.status)} &nbsp;•&nbsp;
-          Payment: <span class="badge badge-${o.payment_status}">${o.payment_status}</span> &nbsp;•&nbsp;
-          ${o.table_label || '—'} · ${o.order_type || '—'} &nbsp;•&nbsp;
-          ${formatDate(o.created_at)}
-        </div>
-      </div>
-      <div class="order-meta" style="text-align:right;">
-        <div style="font-size:1.25rem; font-weight:700;">${formatMoney(o.total)}</div>
-        <div style="font-size:0.9rem; color:#6b7280;">Subtotal ${formatMoney(o.subtotal)} · Tax ${formatMoney(o.tax_total)}</div>
-      </div>
-    </div>
-
-    <div class="actions-group" id="actionsGroup">
-      ${availableActions.map((a) => `
-        <button class="action-btn ${ACTION_CLASSES[a] || ''}" data-action="${a}">
-          ${ACTION_LABELS[a]}
-        </button>
-      `).join('')}
-      ${canPay ? `
-        <button class="action-btn owner-manager" id="payBtn">Record payment</button>
-      ` : ''}
-      ${canVoid ? `
-        <button class="action-btn danger" id="voidBtn">Void payment</button>
-      ` : ''}
-    </div>
-
-    <div class="card">
-      <div class="card-title">Items</div>
-      ${buildItemsHtml(o.items)}
-    </div>
 function buildItemsHtml(items) {
-  if (!items || !items.length) return '<div class="empty-state">No items.</div>';
+  if (!items?.length) return '<div class="empty-state">No items.</div>';
   return `
-    <table>
-      <thead>
-        <tr>
-          <th>Item</th>
-          <th style="text-align:right;">Qty</th>
-          <th style="text-align:right;">Unit</th>
-          <th style="text-align:right;">Total</th>
-          <th>Options</th>
-          <th>Notes</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${items.map((i) => `
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Item</th><th>Qty</th><th>Unit</th><th>Total</th><th>Options</th><th>Notes</th></tr></thead>
+        <tbody>${items
+          .map(
+            (item) => `
           <tr>
-            <td class="item-name">${escapeHtml(i.name)}</td>
-            <td class="item-qty" style="text-align:right;">${i.quantity}</td>
-            <td class="item-price" style="text-align:right;">${formatMoney(i.unitPrice)}</td>
-            <td class="item-price" style="text-align:right;">${formatMoney(i.lineTotal)}</td>
-            <td>${i.options && i.options.length ? i.options.map((o) => `${escapeHtml(o.group)}: ${escapeHtml(o.name)} (+${formatMoney(o.priceDelta)})`).join('<br>') : '—'}</td>
-            <td>${escapeHtml(i.notes) || '—'}</td>
-          </tr>
-        `).join('')}
-      </tbody>
-    </table>
-  `;
+            <td class="item-name">${escapeHtml(item.name)}</td>
+            <td class="item-qty">${item.quantity}</td>
+            <td class="item-price">${formatMoney(item.unitPrice)}</td>
+            <td class="item-price">${formatMoney(item.lineTotal)}</td>
+            <td>${item.options?.length ? item.options.map((option) => `${escapeHtml(option.group)}: ${escapeHtml(option.name)} (+${formatMoney(option.priceDelta)})`).join("<br>") : "—"}</td>
+            <td>${escapeHtml(item.notes) || "—"}</td>
+          </tr>`,
+          )
+          .join("")}
+        </tbody>
+      </table>
+    </div>`;
 }
 
 function buildEventsHtml(events) {
-  if (!events || !events.length) return '<div class="empty-state">No events.</div>';
-  return `
-    <div style="font-size:0.875rem;">
-      ${events.map((e) => `
-        <div class="event">
-          <span class="event-type">${escapeHtml(e.type)}</span>
-          ${e.from_status ? ` → <strong>${escapeHtml(e.to_status)}</strong>` : ''}
-          <span style="color:#6b7280; font-size:0.8rem;"> · ${formatDate(e.created_at)}</span>
-          ${e.note ? `<br><span style="color:#4b5563;">${escapeHtml(e.note)}</span>` : ''}
-        </div>
-      `).join('')}
-    </div>
-  `;
+  if (!events?.length) return '<div class="empty-state">No events.</div>';
+  return `<div class="order-timeline">${events
+    .map(
+      (event) => `
+    <div class="event">
+      <span class="event-type">${escapeHtml(event.type)}</span>
+      ${event.toStatus ? ` → <strong>${escapeHtml(event.toStatus)}</strong>` : ""}
+      <span class="muted"> · ${formatDate(event.createdAt)}</span>
+      ${event.note ? `<br><span>${escapeHtml(event.note)}</span>` : ""}
+    </div>`,
+    )
+    .join("")}</div>`;
 }
 
 function buildPaymentFormHtml(total) {
   return `
-    <form id="paymentForm" style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:end;">
-      <select id="paymentMethod" style="padding:0.5rem; border:1px solid #d1d5db; border-radius:0.375rem;">
-        <option value="cash">Cash</option>
-        <option value="card">Card</option>
-        <option value="other">Other</option>
-      </select>
-      <input type="number" id="paymentAmount" step="0.01" min="0" placeholder="Amount" style="padding:0.5rem; border:1px solid #d1d5db; border-radius:0.375rem;" value="${formatMoney(total)}">
-      <input type="text" id="paymentNote" placeholder="Note (optional)" style="padding:0.5rem; border:1px solid #d1d5db; border-radius:0.375rem;">
-      <button type="submit" class="btn btn-primary btn-small">Record</button>
-    </form>
-  `;
+    <form id="paymentForm" class="payment-form">
+      <div class="payment-field">
+        <label for="paymentMethod">Payment method</label>
+        <select id="paymentMethod">
+          <option value="cash">Cash</option>
+          <option value="card">Card terminal</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div class="payment-field">
+        <label for="paymentAmount">Amount (TND)</label>
+        <input type="number" id="paymentAmount" step="0.001" min="0" required value="${escapeHtml(total)}">
+      </div>
+      <div class="payment-field payment-note-field">
+        <label for="paymentNote">Note <span>(optional)</span></label>
+        <input type="text" id="paymentNote" maxlength="500">
+      </div>
+      <button type="submit" class="btn btn-primary">Record payment</button>
+    </form>`;
 }
 
 function buildVoidFormHtml() {
   return `
-    <form id="voidForm" style="margin-top:1rem; display:flex; gap:0.5rem; flex-wrap:wrap; align-items:end;">
-      <input type="text" id="voidNote" placeholder="Reason (optional)" style="padding:0.5rem; border:1px solid #d1d5db; border-radius:0.375rem;">
-      <button type="submit" class="btn btn-danger btn-small">Void payment</button>
-    </form>
-  `;
+    <form id="voidForm" class="payment-form">
+      <div class="payment-field payment-note-field">
+        <label for="voidNote">Reason <span>(optional)</span></label>
+        <input type="text" id="voidNote" maxlength="500">
+      </div>
+      <button type="submit" class="btn btn-danger">Void payment</button>
+    </form>`;
 }
 
-function wireActions(availableActions) {
-  availableActions.forEach((a) => {
-    document.querySelector(`button[data-action="${a}"]`).addEventListener('click', () => transition(a));
-  });
+function buildOrderHtml(order, actions, canPay, canVoid) {
+  return `
+    <div class="order-detail-content">
+      <section class="order-overview" aria-labelledby="orderTitle">
+        <div class="order-overview-main">
+          <p class="detail-eyebrow">Order details</p>
+          <h1 id="orderTitle" class="page-title">Order #${escapeHtml(order.orderNumber)}</h1>
+          <div class="order-badges">
+            ${statusBadge(order.status)}
+            <span class="badge badge-${escapeHtml(order.paymentStatus)}">${escapeHtml(order.paymentStatus)}</span>
+          </div>
+        </div>
+        <div class="order-total-panel">
+          <span>Total amount</span>
+          <strong>${formatMoney(order.total)} <small>TND</small></strong>
+          <span class="order-created">${formatDate(order.createdAt)}</span>
+        </div>
+        <dl class="order-facts">
+          <div><dt>Table</dt><dd>${escapeHtml(order.tableLabel || "—")}</dd></div>
+          <div><dt>Order type</dt><dd>${escapeHtml(order.orderType || "—")}</dd></div>
+          <div><dt>Customer</dt><dd>${escapeHtml(order.customerName || "—")}</dd></div>
+          <div><dt>Phone</dt><dd>${escapeHtml(order.customerPhone || "—")}</dd></div>
+        </dl>
+        ${
+          order.notes
+            ? `<div class="customer-note"><strong>Customer note</strong><p>${escapeHtml(order.notes)}</p></div>`
+            : ""
+        }
+      </section>
+      ${
+        actions.length
+          ? `<section class="order-actions-panel" aria-label="Order actions">
+              <div><h2>Next step</h2><p>Update the order status as your team progresses.</p></div>
+              <div class="actions-group">${actions
+                .map(
+                  (action) => `
+      <button class="action-btn ${ACTION_CLASSES[action] || ""}" data-action="${action}">${ACTION_LABELS[action]}</button>`,
+                )
+                .join("")}</div>
+            </section>`
+          : ""
+      }
+      <section class="detail-card items-card">
+        <div class="section-heading">
+          <div><p class="detail-eyebrow">Order summary</p><h2>Items</h2></div>
+          <span class="item-count">${order.items?.length ?? 0} ${order.items?.length === 1 ? "item" : "items"}</span>
+        </div>
+        ${buildItemsHtml(order.items)}
+        <div class="total-breakdown">
+          <div><span>Subtotal</span><strong>${formatMoney(order.subtotal)} TND</strong></div>
+          <div><span>Service charge</span><strong>${formatMoney(order.serviceCharge)} TND</strong></div>
+          <div><span>Tax</span><strong>${formatMoney(order.taxTotal)} TND</strong></div>
+          <div class="grand-total"><span>Total</span><strong>${formatMoney(order.total)} TND</strong></div>
+        </div>
+      </section>
+      ${
+        canPay || canVoid || order.paymentStatus === "paid"
+          ? `<section class="detail-card payment-card">
+              <div class="section-heading">
+                <div><p class="detail-eyebrow">Settlement</p><h2>Payment</h2></div>
+                <span class="badge badge-${escapeHtml(order.paymentStatus)}">${escapeHtml(order.paymentStatus)}${order.paymentMethod ? ` · ${escapeHtml(order.paymentMethod)}` : ""}</span>
+              </div>
+              ${canPay ? `<p class="section-description">Record the payment received at the restaurant. Online payment is not enabled.</p>${buildPaymentFormHtml(order.total)}` : ""}
+              ${canVoid ? buildVoidFormHtml() : ""}
+            </section>`
+          : ""
+      }
+      <section class="detail-card history-card">
+        <div class="section-heading"><div><p class="detail-eyebrow">Activity</p><h2>Order history</h2></div></div>
+        ${buildEventsHtml(order.events)}
+      </section>
+    </div>`;
+}
+
+async function loadOrder() {
+  error.hidden = true;
+  try {
+    const { order } = await api.get(
+      `/restaurants/${encodeURIComponent(slug)}/orders/${encodeURIComponent(orderId)}`,
+    );
+    if (!order) {
+      container.innerHTML = '<div class="empty-state">Order not found.</div>';
+      return;
+    }
+
+    const actions = getAvailableActions(order.status);
+    const canPay =
+      ["owner", "manager", "staff"].includes(role) &&
+      order.paymentStatus === "unpaid" &&
+      !["completed", "rejected", "cancelled"].includes(order.status);
+    const canVoid =
+      ["owner", "manager"].includes(role) && order.paymentStatus === "paid";
+    container.innerHTML = buildOrderHtml(order, actions, canPay, canVoid);
+    actions.forEach((action) => {
+      container
+        .querySelector(`[data-action="${action}"]`)
+        .addEventListener("click", () => transition(action));
+    });
+    if (canPay) wirePaymentForm();
+    if (canVoid) wireVoidForm();
+  } catch (err) {
+    error.textContent = err.message || "Failed to load order.";
+    error.hidden = false;
+    showToast(err.message || "Failed to load order", "error");
+  }
 }
 
 async function transition(action) {
   const note = prompt(`Add a note for "${ACTION_LABELS[action]}" (optional):`);
   if (note === null) return;
   try {
-    await api.post(`/restaurants/${encodeURIComponent(slug)}/orders/${orderId}/${action}`, { note });
-    showToast(`Order ${ACTION_LABELS[action].toLowerCase()}`, 'success');
-    loadOrder();
+    await api.post(
+      `/restaurants/${encodeURIComponent(slug)}/orders/${encodeURIComponent(orderId)}/${action}`,
+      { note },
+    );
+    showToast(`Order ${ACTION_LABELS[action].toLowerCase()}`, "success");
+    await loadOrder();
   } catch (err) {
-    showToast(err.message || `Failed to ${action} order`, 'error');
+    showToast(err.message || `Failed to ${action} order`, "error");
   }
 }
 
 function wirePaymentForm() {
-  document.getElementById('paymentForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const amount = document.getElementById('paymentAmount').value;
-    const method = document.getElementById('paymentMethod').value;
-    const note = document.getElementById('paymentNote').value || null;
-    try {
-      await api.post(`/restaurants/${encodeURIComponent(slug)}/orders/${orderId}/payment`, {
-        method,
-        amount: Number(amount),
-        note,
-      });
-      showToast('Payment recorded', 'success');
-      loadOrder();
-    } catch (err) {
-      showToast(err.message || 'Failed to record payment', 'error');
-    }
-  });
+  document
+    .getElementById("paymentForm")
+    .addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const amount = document.getElementById("paymentAmount").value;
+      const method = document.getElementById("paymentMethod").value;
+      const note = document.getElementById("paymentNote").value || null;
+      try {
+        await api.post(
+          `/restaurants/${encodeURIComponent(slug)}/orders/${encodeURIComponent(orderId)}/payment`,
+          { method, amount, note },
+        );
+        showToast("Payment recorded", "success");
+        await loadOrder();
+      } catch (err) {
+        showToast(err.message || "Failed to record payment", "error");
+      }
+    });
 }
 
 function wireVoidForm() {
-  document.getElementById('voidForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const note = document.getElementById('voidNote').value || null;
-    try {
-      await api.post(`/restaurants/${encodeURIComponent(slug)}/orders/${orderId}/payment/void`, { note });
-      showToast('Payment voided', 'success');
-      loadOrder();
-    } catch (err) {
-      showToast(err.message || 'Failed to void payment', 'error');
-    }
+  document
+    .getElementById("voidForm")
+    .addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const note = document.getElementById("voidNote").value || null;
+      try {
+        await api.post(
+          `/restaurants/${encodeURIComponent(slug)}/orders/${encodeURIComponent(orderId)}/payment/void`,
+          { note },
+        );
+        showToast("Payment voided", "success");
+        await loadOrder();
+      } catch (err) {
+        showToast(err.message || "Failed to void payment", "error");
+      }
+    });
+}
+
+document
+  .getElementById("logoutBtn")
+  .addEventListener("click", async (event) => {
+    event.preventDefault();
+    await api.post("/auth/logout");
+    window.location.href = "/login.html";
   });
-}
 
-function getAvailableActions(status) {
-  const map = {
-    pending: ['accept', 'reject', 'cancel'],
-    accepted: ['prepare', 'cancel'],
-    preparing: ['ready', 'cancel'],
-    ready: ['complete'],
-    completed: [],
-    rejected: [],
-    cancelled: [],
-  };
-  return map[status] || [];
-}
-
-document.getElementById('logoutBtn').addEventListener('click', async (e) => {
-  e.preventDefault();
-  await api.post('/auth/logout');
-  window.location.href = '/login.html';
-});
-
-loadOrder();
-
-
-    <div class="card">
-      <div class="card-title">Timeline</div>
-      ${buildEventsHtml(o.events)}
-    </div>
-
-    <div class="card" style="display:${canPay || canVoid ? 'block' : 'none'}" id="paymentCard">
-      <div class="card-title">Payment</div>
-      ${canPay ? buildPaymentFormHtml(o.total) : ''}
-      ${canVoid ? buildVoidFormHtml() : ''}
-    </div>
-  `;
-}
-
-    if (canPay) wirePaymentForm();
-    if (canVoid) wireVoidForm();
+async function start() {
+  try {
+    const { restaurants } = await api.get("/restaurants");
+    role =
+      restaurants.find((restaurant) => restaurant.slug === slug)?.role ?? "";
+    if (!role) {
+      container.innerHTML =
+        '<div class="empty-state">Restaurant not found.</div>';
+      return;
+    }
+    await loadOrder();
   } catch (err) {
-    error.textContent = err.message || 'Failed to load order.';
-    error.style.display = 'block';
-    showToast(err.message || 'Failed to load order', 'error');
+    error.textContent = err.message || "Failed to load order.";
+    error.hidden = false;
+    showToast(err.message || "Failed to load order", "error");
   }
 }
+
+start();

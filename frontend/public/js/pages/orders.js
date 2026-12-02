@@ -1,70 +1,87 @@
-import { api } from '/js/core/api.js';
-import { statusBadge, formatMoney, formatDate, showToast } from '/js/core/ui.js';
+import { api } from "../core/api.js";
+import {
+  statusBadge,
+  formatMoney,
+  formatDate,
+  escapeHtml,
+  showToast,
+} from "../core/ui.js";
 
 const params = new URLSearchParams(location.search);
-const slug = params.get('slug') || '';
-document.getElementById('restaurantSlug').textContent = slug;
+const slug = params.get("slug") || "";
+document.getElementById("restaurantSlug").textContent = slug;
+document.getElementById("logoutBtn").setAttribute("aria-label", "Sign out");
 
-const statusFilter = document.getElementById('statusFilter');
-const paymentFilter = document.getElementById('paymentFilter');
-const limitInput = document.getElementById('limitInput');
-const body = document.getElementById('ordersBody');
-const pagination = document.getElementById('pagination');
-const error = document.getElementById('error');
-const empty = document.getElementById('empty');
+const statusFilter = document.getElementById("statusFilter");
+const paymentFilter = document.getElementById("paymentFilter");
+const limitInput = document.getElementById("limitInput");
+const body = document.getElementById("ordersBody");
+const pagination = document.getElementById("pagination");
+const error = document.getElementById("error");
+const empty = document.getElementById("empty");
 
 let offset = 0;
 let limit = 25;
 
 async function loadOrders() {
   const qs = new URLSearchParams();
-  if (statusFilter.value) qs.set('status', statusFilter.value);
-  if (paymentFilter.value) qs.set('paymentStatus', paymentFilter.value);
-  qs.set('limit', limitInput.value || 25);
-  qs.set('offset', offset);
+  if (statusFilter.value) qs.set("status", statusFilter.value);
+  if (paymentFilter.value) qs.set("paymentStatus", paymentFilter.value);
+  qs.set("limit", limitInput.value || 25);
+  qs.set("offset", offset);
 
   try {
-    const data = await api.get(`/restaurants/${encodeURIComponent(slug)}/orders?${qs}`);
+    const data = await api.get(
+      `/restaurants/${encodeURIComponent(slug)}/orders?${qs}`,
+    );
     const orders = data.orders || [];
-    const total = data.total ?? orders.length;
+    const total = data.counts?.total ?? data.total ?? orders.length;
     ordersRendered = orders.length;
+    document.getElementById("ordersCount").textContent =
+      `${orders.length} shown · ${total} total`;
 
     if (!orders.length) {
-      body.innerHTML = '';
-      empty.style.display = 'block';
-      pagination.innerHTML = '';
+      body.innerHTML = "";
+      empty.hidden = false;
+      document.getElementById("ordersTable").hidden = true;
+      pagination.innerHTML = "";
       return;
     }
-    empty.style.display = 'none';
+    empty.hidden = true;
+    document.getElementById("ordersTable").hidden = false;
 
-    body.innerHTML = orders.map((o) => `
+    body.innerHTML = orders
+      .map(
+        (o) => `
       <tr>
-        <td><strong>#${o.order_number}</strong></td>
-        <td>${statusBadge(o.status)}</td>
+          <td data-label="Order"><strong class="order-number">#${escapeHtml(o.orderNumber)}</strong></td>
+          <td data-label="Status">${statusBadge(o.status)}</td>
         <td>
-          <span class="badge badge-${o.payment_status}">${o.payment_status}</span>
-          ${o.payment_method ? ` · ${o.payment_method}` : ''}
-        </td>
-        <td>${o.table_label || '—'} · ${o.order_type || '—'}</td>
-        <td>${o.customer_name || '—'}</td>
-        <td class="item-price">${formatMoney(o.total)}</td>
-        <td>${formatDate(o.created_at)}</td>
-        <td style="text-align:right;">
-          <a href="/order-detail.html?slug=${encodeURIComponent(slug)}&id=${o.id}" class="btn btn-small btn-primary">View</a>
+            <span class="sr-only">Payment: </span>
+            <span class="badge badge-${escapeHtml(o.paymentStatus)}">${escapeHtml(o.paymentStatus)}</span>
+            ${o.paymentMethod ? ` · ${escapeHtml(o.paymentMethod)}` : ""}
+          </td>
+          <td data-label="Table / Type">${escapeHtml(o.tableLabel || "—")} <span class="table-type-separator">·</span> ${escapeHtml(o.orderType || "—")}</td>
+          <td data-label="Customer">${escapeHtml(o.customerName || "—")}</td>
+          <td data-label="Total" class="item-price order-total">${formatMoney(o.total)} <span class="currency">TND</span></td>
+          <td data-label="Created">${formatDate(o.createdAt)}</td>
+          <td data-label="Actions" class="order-actions">
+            <a href="/order-detail.html?slug=${encodeURIComponent(slug)}&id=${encodeURIComponent(o.id)}" class="btn btn-small btn-primary">View</a>
         </td>
       </tr>
-    `).join('');
+    `,
+      )
+      .join("");
 
     renderPagination(total);
   } catch (err) {
-    error.textContent = err.message || 'Failed to load orders.';
-    error.style.display = 'block';
-    showToast(err.message || 'Failed to load orders', 'error');
+    error.textContent = err.message || "Failed to load orders.";
+    error.hidden = false;
+    showToast(err.message || "Failed to load orders", "error");
   }
 }
 
 function renderPagination(total) {
-  const pages = Math.ceil(total / limit);
   const start = offset + 1;
   const end = Math.min(offset + ordersRendered, total);
   let html = `<span style="font-size:0.9rem; color:#6b7280;">Showing ${start}–${end} of ${total}</span>`;
@@ -79,32 +96,51 @@ function renderPagination(total) {
 
 let ordersRendered = 0;
 
-window.prevPage = () => { offset = Math.max(0, offset - limit); loadOrders(); };
-window.nextPage = () => { offset += limit; loadOrders(); };
+window.prevPage = () => {
+  offset = Math.max(0, offset - limit);
+  loadOrders();
+};
+window.nextPage = () => {
+  offset += limit;
+  loadOrders();
+};
 
-statusFilter.addEventListener('change', () => { offset = 0; loadOrders(); });
-paymentFilter.addEventListener('change', () => { offset = 0; loadOrders(); });
-limitInput.addEventListener('change', () => { offset = 0; limit = Number(limitInput.value) || 25; loadOrders(); });
+statusFilter.addEventListener("change", () => {
+  offset = 0;
+  loadOrders();
+});
+paymentFilter.addEventListener("change", () => {
+  offset = 0;
+  loadOrders();
+});
+limitInput.addEventListener("change", () => {
+  offset = 0;
+  limit = Number(limitInput.value) || 25;
+  loadOrders();
+});
 
 // ---------- Real-time SSE stream ----------
-const realtimeIndicator = document.getElementById('realtimeIndicator');
+const realtimeIndicator = document.getElementById("realtimeIndicator");
 let eventSource = null;
 
 function connectStream() {
   if (eventSource) return;
-  eventSource = new EventSource(`/api/v1/restaurants/${encodeURIComponent(slug)}/orders/stream`);
+  eventSource = new EventSource(
+    `/api/v1/restaurants/${encodeURIComponent(slug)}/orders/stream`,
+  );
   eventSource.onopen = () => {
-    realtimeIndicator.style.display = 'block';
-    showToast('Live updates connected', 'success');
+    realtimeIndicator.classList.add("is-connected");
+    realtimeIndicator.querySelector("span:last-child").textContent =
+      "Live updates";
   };
   eventSource.onmessage = (ev) => {
     try {
       const data = JSON.parse(ev.data);
-      if (data.type === 'order_created') {
-        showToast('New order received!', 'success');
+      if (data.type === "order_created") {
+        showToast("New order received!", "success");
         offset = 0;
         loadOrders();
-      } else if (data.type === 'order_updated') {
+      } else if (data.type === "order_updated") {
         // Refresh to reflect status changes
         loadOrders();
       }
@@ -115,7 +151,9 @@ function connectStream() {
   eventSource.onerror = () => {
     eventSource.close();
     eventSource = null;
-    realtimeIndicator.style.display = 'none';
+    realtimeIndicator.classList.remove("is-connected");
+    realtimeIndicator.querySelector("span:last-child").textContent =
+      "Reconnecting…";
     // Retry after 5 seconds
     setTimeout(connectStream, 5000);
   };
@@ -124,9 +162,8 @@ function connectStream() {
 connectStream();
 
 loadOrders();
-  
 
-document.addEventListener('click', (e) => {
-  const el = e.target.closest('[data-call]');
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-call]");
   if (el) window[el.dataset.call](el.dataset.arg);
 });

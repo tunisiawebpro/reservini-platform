@@ -2,6 +2,13 @@ import 'dotenv/config';
 
 const nodeEnv = process.env.NODE_ENV ?? 'development';
 const databaseUrl = process.env.DATABASE_URL ?? '';
+const appOrigin =
+  process.env.APP_ORIGIN || process.env.RENDER_EXTERNAL_URL || 'http://localhost:3000';
+const trustProxyHops = Number(process.env.TRUST_PROXY_HOPS ?? 0);
+
+if (!Number.isSafeInteger(trustProxyHops) || trustProxyHops < 0) {
+  throw new Error('TRUST_PROXY_HOPS must be a non-negative integer');
+}
 
 if (nodeEnv === 'test' && !/_test(\?.*)?$/.test(databaseUrl)) {
   throw new Error(
@@ -13,10 +20,11 @@ export const env = {
   nodeEnv,
   port: Number(process.env.PORT ?? 3000),
   databaseUrl,
-  appOrigin: process.env.APP_ORIGIN ?? 'http://localhost:3000',
+  appOrigin,
+  trustProxyHops,
   // A comma separated list of browser origins that may call the API. The
   // first entry stays the canonical origin used for CSRF origin checks.
-  allowedOrigins: (process.env.APP_ORIGINS ?? process.env.APP_ORIGIN ?? 'http://localhost:3000')
+  allowedOrigins: (process.env.APP_ORIGINS ?? appOrigin)
     .split(',')
     .map((o) => o.trim())
     .filter(Boolean),

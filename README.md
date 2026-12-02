@@ -9,18 +9,42 @@ frontend/   Browser client (customer ordering, staff, admin)
 docs/       Architecture decision records
 ```
 
-## Status
+## Product and readiness
+
+The product is a multi-tenant ordering service sold to restaurants and cafés.
+Each table has **one physical card** with a printed QR code and an NFC chip.
+Both technologies use the same table URL: scanning the QR or tapping the same
+card opens that restaurant's menu and keeps the table attached to a dine-in
+order. The QR/NFC card does not require the customer to install an app.
 
 | Area | State |
 | --- | --- |
-| Tenancy, roles, sessions | done |
-| Menu, categories, products, options, tables | done |
-| Public menu and order placement (server-side pricing, idempotency) | done |
-| Staff order API (lifecycle, payments) | done |
-| Restaurant settings API | in progress |
-| Team management API | planned |
-| Real-time order stream | planned |
-| Frontend | planned |
+| Tenant isolation, roles and sessions | Implemented |
+| Menu, products, options and table links | Implemented |
+| Public ordering, server-side pricing and idempotency | Implemented |
+| Staff order workflow and manual payment recording | Implemented |
+| Restaurant settings, team and reports APIs | Implemented |
+| Customer, staff and admin browser flows | Implemented; see known launch gaps below |
+| QR generation and NFC target URL | Implemented; NFC chip programming is performed during card production |
+| Multi-instance real-time event delivery | Not ready: current event stream is process-local |
+
+This repository contains the product code, not a fully provisioned production
+service. Before accepting real customers, deploy behind HTTPS with a public
+`APP_ORIGIN`, provision and back up PostgreSQL, configure production secrets,
+and decide on the following operational integrations:
+
+- The NFC chip in each **single combined QR + NFC table card** must be
+  programmed with exactly the same public table URL encoded by its QR. Rotating
+  a table token means reprinting the QR and reprogramming that card's NFC chip.
+- Live staff events use an in-memory event emitter. Run a single application
+  instance or replace it with a shared event transport before scaling to
+  multiple instances.
+- Payments are recorded by staff; no online payment provider is integrated.
+- Team invitation tokens are returned to the inviter to share manually; email
+  delivery is not configured.
+- The database-backed integration suite requires PostgreSQL 17 and a database
+  ending in `_test`. Docker Desktop must be running for the documented local
+  setup.
 
 ## Requirements
 
@@ -60,6 +84,7 @@ hand:
 | `admin@demo.local` | none | platform admin |
 
 Password for all of them: `DevPassword123!` (override with `SEED_PASSWORD`).
+Demo credentials are for local development only; never use them in production.
 
 ## Scripts
 
@@ -69,6 +94,7 @@ Run these from `backend/`:
 | --- | --- |
 | `npm run dev` | Start the API with file watching |
 | `npm start` | Start the API |
+| `npm run bootstrap:admin` | Create the one-time initial platform admin from environment variables |
 | `npm test` | Run the test suite (migrates the test database first) |
 | `npm run lint` | ESLint |
 | `npm run format` | Prettier, writing changes |
@@ -89,6 +115,12 @@ The test database name must end in `_test`. The application refuses to start
 in `NODE_ENV=test` against any other database, so a test run can never touch
 development data.
 
+The tracked `backend/.env.test` contains safe local defaults. For a remote
+staging database, put overrides in the ignored `backend/.env.test.local`;
+test scripts load it without replacing variables already set by the shell or
+CI. Use Render's external URL with `sslmode=require`, and never point tests at
+the production database.
+
 ```bash
 cd backend
 npm test
@@ -103,8 +135,9 @@ Copy `backend/.env.example` to `backend/.env`:
 | `NODE_ENV` | `development` | `production` enables secure cookies and disables seeding |
 | `PORT` | `3000` | Port the API listens on |
 | `DATABASE_URL` | - | PostgreSQL connection string |
-| `APP_ORIGIN` | `http://localhost:3000` | Canonical origin, used for the CSRF origin check |
+| `APP_ORIGIN` | `http://localhost:3000` | Canonical origin used for CSRF checks and generated table-card links; use the public HTTPS origin in production |
 | `APP_ORIGINS` | `APP_ORIGIN` | Extra browser origins allowed to call the API |
+| `TRUST_PROXY_HOPS` | `0` | Number of trusted reverse proxies; set to `1` on Render |
 | `SESSION_TTL_HOURS` | `12` | Session lifetime |
 | `LOGIN_RATE_LIMIT` | `10` | Login attempts per IP per 15 minutes |
 | `ORDER_RATE_LIMIT` | `30` | Public orders per IP per 10 minutes |
@@ -158,10 +191,41 @@ The reasoning behind the design lives in [`docs/decisions`](docs/decisions):
 ## Deployment
 
 ```bash
-docker build -t restaurant-api backend/
-docker run -p 3000:3000 -e DATABASE_URL=... -e APP_ORIGIN=... restaurant-api
+docker build -f backend/Dockerfile -t restaurant-api .
+
+# Run migrations using the same production environment and database as the API.
+docker run --rm --env-file .env.production restaurant-api npm run migrate
+
+# Keep uploads persistent and bind locally so a TLS reverse proxy can front the app.
+docker run -d --name restaurant-api --restart unless-stopped \
+  --env-file .env.production -p 127.0.0.1:3000:3000 \
+  -v restaurant-uploads:/app/backend/uploads restaurant-api
 ```
 
-The image runs as a non-root user, exposes a `HEALTHCHECK` against
-`/api/v1/health`, and handles `SIGTERM` by draining in-flight requests
-before closing the database pool.
+The production environment file must set `NODE_ENV=production`, `DATABASE_URL`
+and the public HTTPS `APP_ORIGIN`; keep it outside version control. The reverse
+proxy must terminate HTTPS. The image includes both the API and browser
+frontend, runs as a non-root user, exposes a `HEALTHCHECK` against
+`/api/v1/health`, and handles `SIGTERM` by draining in-flight requests before
+closing the database pool. Back up PostgreSQL and the persistent uploads volume.
+
+### Render
+
+The root [`render.yaml`](render.yaml) Blueprint provisions a single web service,
+PostgreSQL 17 in Frankfurt, a persistent uploads disk, health checks, and
+pre-deploy database migrations. It uses Render's generated HTTPS URL until a
+custom domain is configured. Import the repository as a Blueprint in Render;
+review the paid service, database, and disk plan before confirming creation.
+After adding a custom domain, set both `APP_ORIGIN` and `APP_ORIGINS` to that
+HTTPS origin in the service environment. Keep the service at one instance while
+order events use the in-process stream.
+
+After the first deploy, create the initial platform administrator once from the
+web service's private Shell. Set `BOOTSTRAP_ADMIN_EMAIL` and
+`BOOTSTRAP_ADMIN_PASSWORD` there (at least 12 characters), then run
+`npm run bootstrap:admin`. Do not add these bootstrap variables to the permanent
+service environment or run demo seeding in production. Sign in to the platform
+admin page at `/admin/platform.html` to create a restaurant and share its
+one-time owner invitation link. Invitations expire after 72 hours. The invited
+owner creates their account from that link; team invitations are manual by
+design for this first release.
