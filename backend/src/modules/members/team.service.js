@@ -115,6 +115,12 @@ export async function inviteMember({ restaurantId, email, role, actorUserId }) {
   const r = await pool.query(
     `insert into team_invitations (restaurant_id, email, role, token, invited_by_user_id, expires_at)
      values ($1, $2, $3, $4, $5, now() + $6::int * interval '1 hour')
+     on conflict (restaurant_id, email)
+       where accepted_at is null and revoked_at is null
+     do update set
+       role = excluded.role,
+       invited_by_user_id = excluded.invited_by_user_id,
+       expires_at = now() + $6::int * interval '1 hour'
      returning id, email, role, token, expires_at as "expiresAt"`,
     [restaurantId, email, role, token, actorUserId, INVITATION_TTL_HOURS]
   );

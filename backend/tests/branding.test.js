@@ -214,6 +214,17 @@ test('platform admin creates a venue; others cannot; duplicates and bad input fa
   assert.equal(invitationResult.emailIssue, 'not_configured');
   const { invitation } = invitationResult;
   assert.equal(invitation.role, 'owner');
+  const retryResponse = await api(
+    'POST',
+    `/admin/restaurants/${restaurant.id}/owner-invitation`,
+    cookie.admin,
+    { email: ownerEmail }
+  );
+  assert.equal(retryResponse.status, 201);
+  const retryResult = await retryResponse.json();
+  assert.equal(retryResult.emailSent, false);
+  assert.equal(retryResult.invitation.id, invitation.id);
+  assert.equal(retryResult.invitation.token, invitation.token);
   const registration = await api(
     'POST',
     `/restaurants/${restaurant.slug}/team/invitations/register`,
