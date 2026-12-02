@@ -5,6 +5,10 @@ const databaseUrl = process.env.DATABASE_URL ?? '';
 const appOrigin =
   process.env.APP_ORIGIN || process.env.RENDER_EXTERNAL_URL || 'http://localhost:3000';
 const trustProxyHops = Number(process.env.TRUST_PROXY_HOPS ?? 0);
+const imageStorageProvider = process.env.IMAGE_STORAGE_PROVIDER ?? 'local';
+const cloudinaryCloudName = process.env.CLOUDINARY_CLOUD_NAME ?? '';
+const cloudinaryApiKey = process.env.CLOUDINARY_API_KEY ?? '';
+const cloudinaryApiSecret = process.env.CLOUDINARY_API_SECRET ?? '';
 
 if (!Number.isSafeInteger(trustProxyHops) || trustProxyHops < 0) {
   throw new Error('TRUST_PROXY_HOPS must be a non-negative integer');
@@ -16,12 +20,35 @@ if (nodeEnv === 'test' && !/_test(\?.*)?$/.test(databaseUrl)) {
   );
 }
 
+if (!['local', 'cloudinary'].includes(imageStorageProvider)) {
+  throw new Error('IMAGE_STORAGE_PROVIDER must be "local" or "cloudinary"');
+}
+
+if (
+  imageStorageProvider === 'cloudinary' &&
+  (!cloudinaryCloudName || !cloudinaryApiKey || !cloudinaryApiSecret)
+) {
+  throw new Error(
+    'Cloudinary image storage requires CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET'
+  );
+}
+
+if (imageStorageProvider === 'cloudinary' && !/^[a-zA-Z0-9_-]+$/.test(cloudinaryCloudName)) {
+  throw new Error('CLOUDINARY_CLOUD_NAME contains unsupported characters');
+}
+
 export const env = {
   nodeEnv,
   port: Number(process.env.PORT ?? 3000),
   databaseUrl,
   appOrigin,
   trustProxyHops,
+  imageStorageProvider,
+  cloudinary: {
+    cloudName: cloudinaryCloudName,
+    apiKey: cloudinaryApiKey,
+    apiSecret: cloudinaryApiSecret,
+  },
   // A comma separated list of browser origins that may call the API. The
   // first entry stays the canonical origin used for CSRF origin checks.
   allowedOrigins: (process.env.APP_ORIGINS ?? appOrigin)

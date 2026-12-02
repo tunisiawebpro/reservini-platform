@@ -10,7 +10,6 @@ import {
   detectImageType,
   keyFromUrl,
   saveImage,
-  urlForKey,
 } from '../../storage/imageStorage.js';
 
 const WRITE = ['owner', 'manager'];
@@ -51,8 +50,8 @@ export function imagesRouter() {
           'validation_error',
           'The file is not a valid JPEG, PNG or WebP image'
         );
-      const key = await saveImage(req.body, type.ext);
-      const imageUrl = urlForKey(key);
+      const savedImage = await saveImage(req.body, type.ext);
+      const imageUrl = savedImage.url;
       await pool.query('update products set image_url = $1 where id = $2 and restaurant_id = $3', [
         imageUrl,
         id,

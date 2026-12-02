@@ -138,6 +138,10 @@ Copy `backend/.env.example` to `backend/.env`:
 | `APP_ORIGIN` | `http://localhost:3000` | Canonical origin used for CSRF checks and generated table-card links; use the public HTTPS origin in production |
 | `APP_ORIGINS` | `APP_ORIGIN` | Extra browser origins allowed to call the API |
 | `TRUST_PROXY_HOPS` | `0` | Number of trusted reverse proxies; set to `1` on Render |
+| `IMAGE_STORAGE_PROVIDER` | `local` | `local` or `cloudinary` for durable images on ephemeral hosts |
+| `CLOUDINARY_CLOUD_NAME` | - | Required when Cloudinary image storage is enabled |
+| `CLOUDINARY_API_KEY` | - | Required when Cloudinary image storage is enabled |
+| `CLOUDINARY_API_SECRET` | - | Required when Cloudinary image storage is enabled; keep secret |
 | `SESSION_TTL_HOURS` | `12` | Session lifetime |
 | `LOGIN_RATE_LIMIT` | `10` | Login attempts per IP per 15 minutes |
 | `ORDER_RATE_LIMIT` | `30` | Public orders per IP per 10 minutes |
@@ -229,3 +233,36 @@ admin page at `/admin/platform.html` to create a restaurant and share its
 one-time owner invitation link. Invitations expire after 72 hours. The invited
 owner creates their account from that link; team invitations are manual by
 design for this first release.
+
+#### Temporary free demo
+
+[`render.demo.yaml`](render.demo.yaml) is a separate, non-production Blueprint
+for a short demo. It keeps the paid production Blueprint unchanged, runs only a
+Free Render web service, and expects its database and image storage to be
+configured separately. The demo uses Neon Free for PostgreSQL and Cloudinary
+Free for product photos so Render's ephemeral filesystem cannot erase images.
+Create both accounts yourself and enter their credentials only in the Render
+Dashboard. Choose a Neon project in an EU region where available and use its
+direct (non-pooled) PostgreSQL connection string with SSL enabled.
+
+When importing the repository in Render, select `render.demo.yaml` as the
+Blueprint file path. Confirm that the review shows no paid services, databases,
+or disks. Provide `DATABASE_URL`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`,
+and `CLOUDINARY_API_SECRET` when prompted. The demo runs database migrations
+at startup, including after a free service spins back up.
+
+Free instances can sleep, have limited compute/storage/transfer, and do not
+provide production-grade availability or backups. Use only synthetic demo data,
+not customer or payment information. For the initial platform administrator,
+create a local, ignored `backend/.env.demo.local` containing `NODE_ENV`,
+`DATABASE_URL`, `BOOTSTRAP_ADMIN_EMAIL`, and `BOOTSTRAP_ADMIN_PASSWORD`, then
+from `backend` run:
+
+```bash
+node --env-file=.env.demo.local scripts/bootstrap-admin.js
+```
+
+The Render Free service has no Shell, so this one-time command connects directly
+to the demo Neon database from your computer. Remove the local environment file
+after it succeeds. Run a complete public-menu, QR/table, customer-order, and
+staff-status test before sharing the demo URL.
