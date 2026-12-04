@@ -363,7 +363,7 @@ body:not(.menu-page) .btn:disabled {
   font-weight: 600;
 }
 
-.menu-page .table-notice {
+.menu-page .table-notice:not([hidden]) {
   display: flex;
   align-items: flex-start;
   gap: 10px;
