@@ -125,7 +125,8 @@ describe("customer menu table ordering", () => {
     await vi.waitFor(() =>
       expect(document.querySelector("[data-add]")?.disabled).toBe(false),
     );
-    expect(document.getElementById("tableNotice").textContent).toContain("T3");
+    expect(document.getElementById("tableNotice").hidden).toBe(true);
+    expect(document.getElementById("tableNotice").textContent).toBe("");
     expect(sessionStorage.getItem("tableLabel")).toBe("T3");
 
     document.querySelector("[data-add]").click();

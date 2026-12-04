@@ -39,8 +39,6 @@ const DICT = {
       "Lien de table non valide. Scannez le QR/NFC posé sur votre table.",
     "menu.tableCheckError":
       "Impossible de vérifier le lien de la table. Vérifiez votre connexion puis réessayez.",
-    "menu.tableVerified":
-      "Table {table} reconnue · commande à consommer sur place.",
     "menu.missingTitle": "Restaurant introuvable",
     "menu.missingDescription":
       "Vérifiez le lien ou scannez à nouveau le QR code.",
@@ -117,7 +115,6 @@ const DICT = {
       "رابط الطاولة غير صالح. امسح رمز QR أو NFC الموجود على طاولتك.",
     "menu.tableCheckError":
       "تعذّر التحقق من رابط الطاولة. تحقق من اتصالك ثم أعد المحاولة.",
-    "menu.tableVerified": "تم التحقق من الطاولة {table} · الطلب داخل المطعم.",
     "menu.missingTitle": "المطعم غير موجود",
     "menu.missingDescription": "تحقق من الرابط أو امسح رمز QR مجدداً.",
     "menu.loadError": "تعذّر تحميل القائمة حالياً.",
@@ -193,7 +190,6 @@ const DICT = {
       "Invalid table link. Scan the QR/NFC tag at your table.",
     "menu.tableCheckError":
       "Could not verify the table link. Check your connection and try again.",
-    "menu.tableVerified": "Table {table} verified · dine-in ordering.",
     "menu.missingTitle": "Restaurant not found",
     "menu.missingDescription": "Check the link or scan the QR code again.",
     "menu.loadError": "The menu could not be loaded right now.",

@@ -384,16 +384,6 @@ body:not(.menu-page) .btn:disabled {
   font-size: 16px;
   line-height: 1.4;
 }
-.menu-page .table-notice.is-ready {
-  border-color: #cde8d7;
-  background: #f2fbf5;
-  color: #286541;
-}
-.menu-page .table-notice.is-ready::before {
-  color: #2f8552;
-  content: "✓";
-}
-
 .menu-page .menu-main {
   padding-block: 50px 90px;
 }

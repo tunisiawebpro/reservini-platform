@@ -138,18 +138,20 @@ function canOrder() {
 
 function renderTableStatus() {
   const notice = $("tableNotice");
+  if (tableInfo) {
+    notice.hidden = true;
+    notice.textContent = "";
+    return;
+  }
+
   notice.hidden = false;
-  const message = tableInfo
-    ? t("menu.tableVerified").replace("{table}", tableInfo.label)
-    : t(
-        tableStatus === "invalid"
-          ? "menu.invalidTable"
-          : tableStatus === "error"
-            ? "menu.tableCheckError"
-            : "menu.scanTable",
-      );
-  notice.classList.toggle("is-ready", Boolean(tableInfo));
-  notice.textContent = message;
+  notice.textContent = t(
+    tableStatus === "invalid"
+      ? "menu.invalidTable"
+      : tableStatus === "error"
+        ? "menu.tableCheckError"
+        : "menu.scanTable",
+  );
 }
 
 function renderMenu() {
