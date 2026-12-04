@@ -143,7 +143,7 @@ test('owner saves branding and can clear a field with null', async () => {
   const body = {
     tagline: 'Best coffee in Sousse',
     brandColor: '#1A73E8',
-    logoUrl: 'https://cdn.example.com/logo.png',
+    logoUrl: `/uploads/${'a'.repeat(32)}.png`,
     coverUrl: 'https://cdn.example.com/cover.jpg',
     reviewUrl: 'https://g.page/r/example',
     phone: '+216 20 123 456',

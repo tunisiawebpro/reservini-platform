@@ -4,14 +4,6 @@ const tableToken = "demo-table-token-0123456789abcdef0123456789";
 
 function setupMenu() {
   document.body.innerHTML = `
-    <header>
-      <a id="brandLink"><span id="brandLogo"></span><span id="brandName"></span></a>
-      <div class="header-actions">
-        <label><input id="search" /></label>
-        <div class="language-switch"></div>
-        <button id="cartBtn"></button>
-      </div>
-    </header>
     <main>
       <section class="venue-section">
         <div id="venueHead"><h1 id="venueName"></h1><p id="venueTagline"></p></div>
@@ -20,6 +12,7 @@ function setupMenu() {
       </section>
       <section>
         <p id="menuCount"></p>
+        <label class="menu-search"><input id="search" /></label>
         <nav id="categoryNav"><div id="chips"></div></nav>
         <div id="menu"></div>
       </section>
@@ -28,14 +21,12 @@ function setupMenu() {
       <button id="scrim"></button>
       <button id="closeCart"></button>
       <div id="cartItems"></div>
-      <span id="cartCount"></span>
-      <strong id="cartTotal"></strong>
+      <strong id="drawerCartTotal"></strong>
       <button id="checkout"></button>
     </div>
-    <button id="mobileCartBar" hidden>
-      <span id="mobileCartLabel"></span>
-      <span id="mobileCartCount"></span>
-      <strong id="mobileCartTotal"></strong>
+    <button id="cartBtn" hidden>
+      <span id="cartCount"></span>
+      <strong id="cartTotal"></strong>
     </button>
   `;
 }
@@ -46,6 +37,8 @@ function menuResponse() {
       name: "Café Démo",
       currency: "TND",
       locale: "fr",
+      logoUrl: `/uploads/${"a".repeat(32)}.png`,
+      coverUrl: `/uploads/${"b".repeat(32)}.webp`,
       acceptingOrders: true,
       dineInEnabled: true,
     },
@@ -84,6 +77,7 @@ describe("customer menu table ordering", () => {
 
   it("keeps the menu browsable but disables ordering without a table link", async () => {
     setupMenu();
+    localStorage.setItem("locale", "en");
     history.replaceState(null, "", "/r/cafe-demo");
     const fetch = vi.fn().mockResolvedValue(response(true, menuResponse()));
     vi.stubGlobal("fetch", fetch);
@@ -98,6 +92,15 @@ describe("customer menu table ordering", () => {
     );
     expect(document.querySelector("[data-add]").disabled).toBe(true);
     expect(document.getElementById("checkout").disabled).toBe(true);
+    expect(document.documentElement.lang).toBe("fr");
+    expect(document.querySelector(".language-switch")).toBeNull();
+    expect(document.querySelector(".app-header")).toBeNull();
+    expect(document.querySelector(".venue-logo").getAttribute("src")).toContain(
+      "/uploads/",
+    );
+    expect(
+      document.querySelector(".venue-cover-image").getAttribute("src"),
+    ).toContain("/uploads/");
     expect(fetch).toHaveBeenCalledOnce();
   });
 
@@ -128,7 +131,7 @@ describe("customer menu table ordering", () => {
     document.querySelector("[data-add]").click();
 
     expect(document.getElementById("cartCount").textContent).toBe("1");
-    expect(document.getElementById("mobileCartBar").hidden).toBe(false);
+    expect(document.getElementById("cartBtn").hidden).toBe(false);
     expect(document.getElementById("checkout").disabled).toBe(false);
     expect(fetch).toHaveBeenCalledTimes(2);
   });

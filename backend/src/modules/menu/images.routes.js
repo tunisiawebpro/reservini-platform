@@ -24,9 +24,65 @@ async function currentUrl(rid, id) {
   return r.rows[0].image_url;
 }
 
+async function currentLogoUrl(rid) {
+  const r = await pool.query('select logo_url from restaurant_settings where restaurant_id = $1', [
+    rid,
+  ]);
+  if (!r.rows[0]) throw notFoundError();
+  return r.rows[0].logo_url;
+}
+
 export function imagesRouter() {
   const router = Router();
   const path = '/restaurants/:slug/products/:id/image';
+  const logoPath = '/restaurants/:slug/branding/logo';
+
+  router.post(
+    logoPath,
+    requireAuth,
+    requireRole(...WRITE),
+    express.raw({ type: ALLOWED, limit: MAX_IMAGE_BYTES }),
+    handler(async (req, res) => {
+      const old = await currentLogoUrl(req.tenant.id);
+      if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+        throw new AppError(
+          415,
+          'unsupported_media_type',
+          'Send the image as image/jpeg, image/png or image/webp'
+        );
+      }
+      const type = detectImageType(req.body);
+      if (!type)
+        throw new AppError(
+          400,
+          'validation_error',
+          'The file is not a valid JPEG, PNG or WebP image'
+        );
+      const savedImage = await saveImage(req.body, type.ext);
+      await pool.query('update restaurant_settings set logo_url = $1 where restaurant_id = $2', [
+        savedImage.url,
+        req.tenant.id,
+      ]);
+      const oldKey = keyFromUrl(old);
+      if (oldKey) await deleteImage(oldKey);
+      res.status(201).json({ logoUrl: savedImage.url });
+    })
+  );
+
+  router.delete(
+    logoPath,
+    requireAuth,
+    requireRole(...WRITE),
+    handler(async (req, res) => {
+      const old = await currentLogoUrl(req.tenant.id);
+      await pool.query('update restaurant_settings set logo_url = null where restaurant_id = $1', [
+        req.tenant.id,
+      ]);
+      const oldKey = keyFromUrl(old);
+      if (oldKey) await deleteImage(oldKey);
+      res.status(204).end();
+    })
+  );
 
   router.post(
     path,

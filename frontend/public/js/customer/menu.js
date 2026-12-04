@@ -1,5 +1,5 @@
 // Customer menu: browse, search, pick options, fill the cart, go to checkout.
-import { initLocale, setLocale, getLocale, t } from "../core/i18n.js";
+import { setLocale, getLocale, t } from "../core/i18n.js";
 import { enableRipples, reveal, toast } from "../core/motion.js";
 import { escapeHtml } from "../core/ui.js";
 import { venueFromLocation } from "./venue.js";
@@ -26,11 +26,14 @@ const normalizeCart = (value) => {
       options: normalizeOptions(item.options),
     }));
 };
+const isVenueImageUrl = (value) =>
+  typeof value === "string" &&
+  (/^https:\/\//.test(value) ||
+    /^\/uploads\/[a-f0-9]{32}\.(jpg|png|webp)$/.test(value));
 
 let venue = null;
 let categories = [];
 let cart = [];
-let problemKind = null;
 let tableInfo = null;
 let tableStatus = "missing";
 const previousRestaurantSlug = sessionStorage.getItem("restaurantSlug");
@@ -68,18 +71,10 @@ function saveCart() {
 function updateLocaleControls() {
   $("search").placeholder = t("menu.search");
   document
-    .querySelector(".language-switch")
-    .setAttribute("aria-label", t("menu.language"));
-  document
     .querySelector(".venue-section")
     .setAttribute("aria-label", t("menu.venue"));
-  $("brandLink").setAttribute(
-    "aria-label",
-    $("brandName").textContent || t("menu.venue"),
-  );
   $("categoryNav").setAttribute("aria-label", t("menu.categories"));
   $("cartBtn").setAttribute("aria-label", t("cart.open"));
-  $("mobileCartBar").setAttribute("aria-label", t("cart.open"));
   $("closeCart").setAttribute("aria-label", t("cart.close"));
   $("scrim").setAttribute("aria-label", t("cart.close"));
   document
@@ -96,17 +91,13 @@ function applyBrand(v) {
   sessionStorage.setItem("restaurantName", v.name);
   if (/^#[0-9a-fA-F]{6}$/.test(v.brandColor ?? ""))
     document.documentElement.style.setProperty("--venue", v.brandColor);
-  document.title = `${v.name} — Menu`;
-  $("brandName").textContent = v.name;
-  $("brandLogo").outerHTML = /^https:\/\//.test(v.logoUrl ?? "")
-    ? `<img id="brandLogo" class="brand-logo-image" src="${escapeHtml(v.logoUrl)}" alt="">`
-    : '<span id="brandLogo" class="brand-logo" aria-hidden="true">🍽️</span>';
-  const cover = /^https:\/\//.test(v.coverUrl ?? "")
+  document.title = `${v.name} — La carte`;
+  const cover = isVenueImageUrl(v.coverUrl)
     ? `<img class="venue-cover-image" src="${escapeHtml(v.coverUrl)}" alt="" fetchpriority="high">`
     : "";
-  const logo = /^https:\/\//.test(v.logoUrl ?? "")
+  const logo = isVenueImageUrl(v.logoUrl)
     ? `<img class="venue-logo" alt="" src="${escapeHtml(v.logoUrl)}">`
-    : "";
+    : `<span class="venue-logo-fallback" aria-hidden="true">${escapeHtml(v.name.trim().charAt(0).toUpperCase() || "R")}</span>`;
   const business = v.businessType ? t(`venue.${v.businessType}`) : "";
   const description = [business, v.tagline]
     .filter(Boolean)
@@ -125,6 +116,7 @@ function applyBrand(v) {
   $("venueHead").innerHTML =
     `${cover}<div class="venue-copy">${logo}<p class="venue-eyebrow">${escapeHtml(t("menu.welcome"))}</p>
     <h1 id="venueName" class="venue-title">${escapeHtml(v.name)}</h1>${description ? `<p id="venueTagline" class="venue-subtitle">${description}</p>` : ""}
+    <p class="venue-order-status${v.acceptingOrders === false || v.dineInEnabled === false ? " is-closed" : ""}"><span aria-hidden="true"></span>${escapeHtml(t(v.acceptingOrders === false || v.dineInEnabled === false ? "menu.closed" : "menu.openNow"))}</p>
     ${details ? `<div class="venue-details">${details}</div>` : ""}</div>`;
   $("venueHead").setAttribute("aria-busy", "false");
   const unavailable = v.acceptingOrders === false || v.dineInEnabled === false;
@@ -223,7 +215,7 @@ function card(p) {
     : optionGroups.length
       ? t("menu.chooseOptions")
       : t("cart.add");
-  return `<article class="product-card${off ? " is-unavailable" : ""}">
+  return `<article class="product-card${off ? " is-unavailable" : ""}${p.imageUrl ? "" : " product-card--no-photo"}">
     ${image}<div class="product-copy"><h4 class="product-name">${escapeHtml(p.name)}</h4>
     ${p.description ? `<p class="product-description">${escapeHtml(p.description)}</p>` : '<p class="product-description"></p>'}
     <div class="product-meta"><span class="product-price">${money(toMillimes(p.price))}</span>${off ? `<span class="product-badge">${escapeHtml(t(disabledLabel))}</span>` : ""}</div>
@@ -334,11 +326,15 @@ function renderCart() {
   );
   const total = safeCart.reduce((s, c) => s + lineTotal(c), 0n);
   $("cartTotal").textContent = money(total);
-  $("mobileCartCount").textContent = String(
+  $("drawerCartTotal").textContent = money(total);
+  $("cartCount").textContent = String(
     safeCart.reduce((sum, item) => sum + item.quantity, 0),
   );
-  $("mobileCartTotal").textContent = money(total);
-  $("mobileCartBar").hidden = !safeCart.length;
+  $("cartBtn").hidden = !safeCart.length;
+  $("cartBtn").setAttribute(
+    "aria-label",
+    `${t("cart.open")}: ${$("cartCount").textContent}`,
+  );
   $("checkout").disabled = !safeCart.length || !canOrder();
   $("cartItems").innerHTML = safeCart.length
     ? safeCart
@@ -372,7 +368,6 @@ function toggleDrawer(open) {
   drawer.hidden = !open;
   drawer.setAttribute("aria-hidden", String(!open));
   $("cartBtn").setAttribute("aria-expanded", String(open));
-  $("mobileCartBar").setAttribute("aria-expanded", String(open));
   $("scrim").hidden = !open;
   document.body.classList.toggle("cart-open", open);
   if (open) $("closeCart").focus();
@@ -409,7 +404,6 @@ document.addEventListener("click", (e) => {
   }
 });
 $("cartBtn").addEventListener("click", () => toggleDrawer(true));
-$("mobileCartBar").addEventListener("click", () => toggleDrawer(true));
 $("closeCart").addEventListener("click", () => toggleDrawer(false));
 $("scrim").addEventListener("click", () => toggleDrawer(false));
 document.addEventListener("keydown", (e) => {
@@ -450,21 +444,8 @@ $("menu").addEventListener(
   },
   true,
 );
-document.querySelectorAll("[data-lang]").forEach((b) =>
-  b.addEventListener("click", () => {
-    if (!setLocale(b.dataset.lang)) return;
-    updateLocaleControls();
-    if (venue) {
-      applyBrand(venue);
-      renderMenu();
-      renderCart();
-    } else if (problemKind) showProblem(problemKind);
-  }),
-);
-
 function showProblem(kind) {
   const missing = kind === "missing";
-  problemKind = kind;
   $("venueHead").setAttribute("aria-busy", "false");
   $("venueName").textContent = t(
     missing ? "menu.missingTitle" : "menu.loadError",
@@ -486,13 +467,13 @@ function showProblem(kind) {
 }
 
 async function load() {
+  setLocale("fr");
   // A short link with a wrong code says so; a page opened with no code at all goes to the home page.
   if (!slug) {
     if (location.pathname.startsWith("/r/")) showProblem("missing");
     else location.replace("/");
     return;
   }
-  initLocale();
   enableRipples();
   updateLocaleControls();
   try {
@@ -513,7 +494,6 @@ async function load() {
       sessionStorage.removeItem("tableLabel");
       if (tableStatus === "invalid") sessionStorage.removeItem("tableToken");
     }
-    if (!setLocale(params.get("lang"))) initLocale(venue.locale || "fr");
     applyBrand(venue);
     renderMenu();
     renderCart();

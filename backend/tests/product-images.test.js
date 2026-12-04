@@ -85,7 +85,46 @@ const upload = (c, body, type = 'image/png', s = slug.a, id = productA) =>
     headers: { 'content-type': type, ...(c ? { cookie: c } : {}) },
     body,
   });
+const uploadLogo = (c, body, type = 'image/png', s = slug.a) =>
+  fetch(`${base}/api/v1/restaurants/${s}/branding/logo`, {
+    method: 'POST',
+    headers: { 'content-type': type, ...(c ? { cookie: c } : {}) },
+    body,
+  });
 const file = (url) => path.join(uploadDir(), url.replace('/uploads/', ''));
+
+test('only owners and managers can set a restaurant logo', async () => {
+  assert.equal((await uploadLogo(null, PNG)).status, 401);
+  assert.equal((await uploadLogo(cookie.staff, PNG)).status, 403);
+  assert.equal((await uploadLogo(cookie.ownerB, PNG)).status, 404);
+});
+
+test('restaurant logos can be uploaded, replaced and removed', async () => {
+  const firstResponse = await uploadLogo(cookie.owner, PNG);
+  assert.equal(firstResponse.status, 201);
+  const firstUrl = (await firstResponse.json()).logoUrl;
+  assert.match(firstUrl, /^\/uploads\/[a-f0-9]{32}\.png$/);
+  assert.equal(fs.existsSync(file(firstUrl)), true);
+
+  const publicMenu = async () =>
+    (await fetch(`${base}/api/v1/public/restaurants/${slug.a}/menu`)).json();
+  assert.equal((await publicMenu()).restaurant.logoUrl, firstUrl);
+
+  const secondResponse = await uploadLogo(cookie.owner, WEBP, 'image/webp');
+  assert.equal(secondResponse.status, 201);
+  const secondUrl = (await secondResponse.json()).logoUrl;
+  assert.match(secondUrl, /\.webp$/);
+  assert.equal(fs.existsSync(file(firstUrl)), false);
+  assert.equal((await publicMenu()).restaurant.logoUrl, secondUrl);
+
+  const removed = await fetch(`${base}/api/v1/restaurants/${slug.a}/branding/logo`, {
+    method: 'DELETE',
+    headers: { cookie: cookie.owner },
+  });
+  assert.equal(removed.status, 204);
+  assert.equal(fs.existsSync(file(secondUrl)), false);
+  assert.equal((await publicMenu()).restaurant.logoUrl, null);
+});
 
 test('only owners and managers of the venue can upload', async () => {
   assert.equal((await upload(null, PNG)).status, 401);

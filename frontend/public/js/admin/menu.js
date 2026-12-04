@@ -459,6 +459,42 @@ $("addCat").addEventListener("click", () =>
   }),
 );
 
+$("editLogo").addEventListener("click", async () => {
+  try {
+    const { settings } = await api.get(`${base}/settings`);
+    openForm({
+      title: "Logo du restaurant",
+      fields: [
+        {
+          name: "logo",
+          label: "Choisissez une image (JPEG, PNG ou WebP)",
+          type: "file",
+          current: settings.logoUrl,
+        },
+      ],
+      submitLabel: "Enregistrer le logo",
+      onSubmit: async (values) => {
+        const image =
+          values.logo instanceof File && values.logo.size > 0
+            ? await shrink(values.logo, 512)
+            : null;
+        if (image) {
+          await api.upload(`${base}/branding/logo`, image);
+        } else if (values.removeImage === "on" && settings.logoUrl) {
+          await api.del(`${base}/branding/logo`);
+        } else {
+          throw new Error(
+            "Choisissez une image ou cochez « Retirer la photo ».",
+          );
+        }
+        toast("Logo du restaurant mis à jour ✓", "ok");
+      },
+    });
+  } catch (err) {
+    toast(err.message, "bad");
+  }
+});
+
 (async function start() {
   enableRipples();
   $("kitchenLink").href = `/kitchen.html?slug=${encodeURIComponent(slug)}`;
@@ -474,6 +510,7 @@ $("addCat").addEventListener("click", () =>
     $("venue").textContent = mine.name;
     canEdit = ["owner", "manager"].includes(mine.role);
     $("addProduct").hidden = $("addCat").hidden = !canEdit;
+    $("editLogo").hidden = !canEdit;
     if (!canEdit) {
       $("notice").hidden = false;
       $("notice").textContent =

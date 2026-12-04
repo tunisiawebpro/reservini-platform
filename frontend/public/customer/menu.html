@@ -6,85 +6,15 @@
     <meta name="theme-color" content="#faf7f3" />
     <meta
       name="description"
-      content="Explorez le menu et commandez vos plats préférés."
+      content="Découvrez la carte du restaurant et commandez depuis votre table."
     />
-    <title>Menu</title>
+    <title>La carte</title>
     <link rel="stylesheet" href="/css/style.css" />
     <link rel="stylesheet" href="/css/ds.css" />
     <link rel="stylesheet" href="/css/customer.css" />
   </head>
   <body class="menu-page">
     <a class="skip-link" href="#menu" data-i18n="common.skip">Passer au menu</a>
-    <header class="app-header">
-      <div class="header-content">
-        <a
-          href="#top"
-          class="brand-link"
-          id="brandLink"
-          aria-label="Restaurant"
-        >
-          <span id="brandLogo" class="brand-logo" aria-hidden="true">🍽️</span>
-          <span class="brand-text" id="brandName"></span>
-        </a>
-        <div class="header-actions">
-          <label class="search-wrap">
-            <span class="visually-hidden" data-i18n="menu.searchLabel"
-              >Rechercher dans le menu</span
-            >
-            <span class="search-icon" aria-hidden="true">⌕</span>
-            <input
-              type="search"
-              id="search"
-              placeholder="Rechercher un plat ou ingrédient"
-              class="search-input"
-              autocomplete="off"
-            />
-          </label>
-          <div class="language-switch" role="group" aria-label="Language">
-            <button
-              type="button"
-              class="language-btn"
-              data-lang="fr"
-              aria-label="Français"
-              aria-pressed="false"
-            >
-              FR
-            </button>
-            <button
-              type="button"
-              class="language-btn"
-              data-lang="en"
-              aria-label="English"
-              aria-pressed="false"
-            >
-              EN
-            </button>
-            <button
-              type="button"
-              class="language-btn"
-              data-lang="ar"
-              aria-label="العربية"
-              aria-pressed="false"
-            >
-              ع
-            </button>
-          </div>
-          <button
-            class="btn cart-btn"
-            id="cartBtn"
-            type="button"
-            aria-label="Ouvrir le panier"
-            aria-controls="drawer"
-            aria-expanded="false"
-          >
-            <span class="cart-icon" aria-hidden="true">🛒</span>
-            <span class="cart-label" data-i18n="nav.cart">Panier</span>
-            <span id="cartCount" class="cart-badge" aria-live="polite">0</span>
-          </button>
-        </div>
-      </div>
-    </header>
-
     <main id="top">
       <section class="venue-section" aria-label="Restaurant">
         <div id="venueHead" class="venue-card" aria-busy="true">
@@ -114,9 +44,7 @@
       <section class="menu-main" aria-labelledby="menuTitle">
         <div class="menu-heading">
           <div>
-            <p class="section-eyebrow" data-i18n="menu.eyebrow">
-              FAIT AVEC SOIN
-            </p>
+            <p class="section-eyebrow" data-i18n="menu.eyebrow">À DÉCOUVRIR</p>
             <h2 id="menuTitle" data-i18n="menu.title">Notre menu</h2>
             <p
               id="menuDescription"
@@ -126,8 +54,21 @@
               Découvrez les saveurs de la maison.
             </p>
           </div>
-          <p id="menuCount" class="menu-count" aria-live="polite"></p>
+          <label class="menu-search">
+            <span class="visually-hidden" data-i18n="menu.searchLabel"
+              >Rechercher dans la carte</span
+            >
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input
+              type="search"
+              id="search"
+              placeholder="Rechercher un plat ou ingrédient"
+              class="search-input"
+              autocomplete="off"
+            />
+          </label>
         </div>
+        <p id="menuCount" class="menu-count" aria-live="polite"></p>
 
         <nav
           id="categoryNav"
@@ -198,7 +139,7 @@
         <div class="cart-footer">
           <div class="cart-total-row">
             <span data-i18n="cart.total">Total</span>
-            <strong id="cartTotal">0.000 TND</strong>
+            <strong id="drawerCartTotal">0,000 TND</strong>
           </div>
           <button
             class="btn btn-primary btn-full"
@@ -217,19 +158,21 @@
     </div>
 
     <button
-      class="mobile-cart-bar"
-      id="mobileCartBar"
+      class="floating-cart"
+      id="cartBtn"
       type="button"
       aria-controls="drawer"
       aria-expanded="false"
-      aria-label="Ouvrir le panier"
+      aria-label="Voir mon panier"
       hidden
     >
-      <span class="mobile-cart-icon" aria-hidden="true">🛒</span>
-      <span id="mobileCartLabel" data-i18n="cart.open">Ouvrir le panier</span>
-      <span id="mobileCartCount" class="mobile-cart-count">0</span>
-      <strong id="mobileCartTotal">0.000 TND</strong>
-      <span class="mobile-cart-arrow" aria-hidden="true">→</span>
+      <span class="floating-cart-icon" aria-hidden="true">🛒</span>
+      <span class="floating-cart-label">Voir mon panier</span>
+      <span id="cartCount" class="floating-cart-count" aria-live="polite"
+        >0</span
+      >
+      <strong id="cartTotal">0,000 TND</strong>
+      <span class="floating-cart-arrow" aria-hidden="true">→</span>
     </button>
 
     <div id="toast" role="status" aria-live="polite"></div>

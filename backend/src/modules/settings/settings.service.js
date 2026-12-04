@@ -87,6 +87,11 @@ const httpsUrl = (key) => ({
   pattern: /^https:\/\/[^\s<>"']+$/i,
   patternMessage: `${key} must be a valid https:// URL`,
 });
+const logoImageUrl = {
+  max: 500,
+  pattern: /^(?:https:\/\/[^\s<>"']+|\/uploads\/[a-f0-9]{32}\.(?:jpg|png|webp))$/i,
+  patternMessage: 'logoUrl must be an https:// URL or a managed image URL',
+};
 
 export function parseSettingsPatch(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
@@ -119,7 +124,7 @@ export function parseSettingsPatch(body) {
     serviceChargeRate: optionalRate(body, 'serviceChargeRate'),
     taxRate: optionalRate(body, 'taxRate'),
     tagline: nullableText(body, 'tagline', { max: 140 }),
-    logoUrl: nullableText(body, 'logoUrl', httpsUrl('logoUrl')),
+    logoUrl: nullableText(body, 'logoUrl', logoImageUrl),
     coverUrl: nullableText(body, 'coverUrl', httpsUrl('coverUrl')),
     reviewUrl: nullableText(body, 'reviewUrl', httpsUrl('reviewUrl')),
     brandColor: nullableText(body, 'brandColor', {
