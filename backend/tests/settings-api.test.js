@@ -118,6 +118,7 @@ test('a new restaurant starts with the default settings', async () => {
   assert.equal(settings.currency, 'TND');
   assert.equal(settings.timezone, 'Africa/Tunis');
   assert.equal(settings.locale, 'fr');
+  assert.equal(settings.theme, 'classic');
   assert.equal(settings.dineInEnabled, true);
   assert.equal(settings.takeawayEnabled, true);
   assert.equal(settings.acceptingOrders, true);
@@ -135,6 +136,7 @@ test('an owner can update the settings', async () => {
     currency: 'EUR',
     timezone: 'Europe/Paris',
     locale: 'en',
+    theme: 'sage',
     acceptingOrders: false,
     serviceChargeRate: '0.1000',
     taxRate: '0.07',
@@ -144,9 +146,13 @@ test('an owner can update the settings', async () => {
   assert.equal(settings.currency, 'EUR');
   assert.equal(settings.timezone, 'Europe/Paris');
   assert.equal(settings.locale, 'en');
+  assert.equal(settings.theme, 'sage');
   assert.equal(settings.acceptingOrders, false);
   assert.equal(settings.serviceChargeRate, '0.1000');
   assert.equal(settings.taxRate, '0.0700');
+
+  const { restaurants } = await (await api('GET', '/restaurants', cookie.ownerA)).json();
+  assert.equal(restaurants.find((restaurant) => restaurant.slug === slug.a).theme, 'sage');
 });
 
 test('a partial update leaves the other fields alone', async () => {
@@ -188,6 +194,7 @@ test('invalid settings are rejected with 400', async () => {
     { currency: 'tnd' },
     { currency: 'EURO' },
     { locale: 'de' },
+    { theme: 'neon' },
     { timezone: 'Not A Timezone' },
     { taxRate: '1.5' },
     { serviceChargeRate: 'abc' },

@@ -10,7 +10,7 @@ export function publicRouter() {
     handler(async (req, res) => {
       const found = await pool.query(
         `select r.id, r.slug, r.name, r.business_type as "businessType",
-                s.currency, s.locale, s.dine_in_enabled as "dineInEnabled",
+                s.currency, s.locale, s.theme, s.dine_in_enabled as "dineInEnabled",
                 s.takeaway_enabled as "takeawayEnabled", s.accepting_orders as "acceptingOrders",
                 s.tagline, s.logo_url as "logoUrl", s.cover_url as "coverUrl",
                 s.review_url as "reviewUrl", s.brand_color as "brandColor", s.phone, s.address

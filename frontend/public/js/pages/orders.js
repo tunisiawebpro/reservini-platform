@@ -6,9 +6,14 @@ import {
   escapeHtml,
   showToast,
 } from "../core/ui.js";
+import { loadRestaurantTheme } from "../core/restaurantTheme.js";
 
 const params = new URLSearchParams(location.search);
 const slug = params.get("slug") || "";
+loadRestaurantTheme(slug).catch((err) => {
+  if (err.status !== 401)
+    console.error("Could not load restaurant theme.", err);
+});
 document.getElementById("restaurantSlug").textContent = slug;
 document.getElementById("logoutBtn").setAttribute("aria-label", "Sign out");
 

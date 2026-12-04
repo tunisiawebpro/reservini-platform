@@ -1098,9 +1098,9 @@ body:not(.menu-page) .btn:disabled {
 
 /* A restaurant-first menu: no site chrome, just the venue, its menu and cart. */
 .menu-page {
-  --menu-bg: #f7f3ed;
-  --menu-line: #eee5da;
-  --menu-surface: #fffefa;
+  --menu-bg: var(--bg);
+  --menu-line: var(--line);
+  --menu-surface: var(--surface);
   background:
     radial-gradient(
       ellipse at 50% 0,

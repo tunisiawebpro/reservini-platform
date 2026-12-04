@@ -2,6 +2,7 @@
 import { api } from "/js/core/api.js";
 import { escapeHtml } from "/js/core/ui.js";
 import { toast } from "/js/core/motion.js";
+import { applyRestaurantTheme } from "/js/core/restaurantTheme.js";
 
 const params = new URLSearchParams(location.search);
 const slug = params.get("slug") || "";
@@ -20,7 +21,9 @@ document.getElementById("back").href =
       api.get("/restaurants"),
       api.get(`${base}/tables`),
     ]);
-    const venue = restaurants.find((r) => r.slug === slug)?.name ?? "";
+    const restaurant = restaurants.find((r) => r.slug === slug);
+    const venue = restaurant?.name ?? "";
+    if (restaurant) applyRestaurantTheme(restaurant.theme);
     const list = only ? tables.filter((t) => t.id === only) : tables;
     document.title = `Cartes QR + NFC — ${venue}`;
     document.getElementById("sheet").innerHTML = list.length

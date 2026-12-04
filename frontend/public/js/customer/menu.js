@@ -4,6 +4,7 @@ import { enableRipples, reveal, toast } from "../core/motion.js";
 import { escapeHtml } from "../core/ui.js";
 import { venueFromLocation } from "./venue.js";
 import { formatMoney, lineTotal, toMillimes } from "../core/money.js";
+import { applyRestaurantTheme } from "../core/restaurantTheme.js";
 
 const params = new URLSearchParams(location.search);
 const slug = venueFromLocation(location.pathname, location.search);
@@ -88,6 +89,7 @@ function updateLocaleControls() {
 }
 
 function applyBrand(v) {
+  applyRestaurantTheme(v.theme);
   sessionStorage.setItem("restaurantName", v.name);
   if (/^#[0-9a-fA-F]{6}$/.test(v.brandColor ?? ""))
     document.documentElement.style.setProperty("--venue", v.brandColor);

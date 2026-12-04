@@ -1,0 +1,194 @@
+body.restaurant-themed:not(.menu-page):not(.order-tracking-page) {
+  background-color: var(--bg);
+  color: var(--ink);
+}
+
+body.restaurant-themed:not(.order-tracking-page) header {
+  border-color: var(--line);
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+body.restaurant-themed:not(.order-tracking-page) header .brand {
+  color: var(--ink);
+}
+
+body.restaurant-themed .form-card,
+body.restaurant-themed .card,
+body.restaurant-themed .orders-panel,
+body.restaurant-themed .orders-venue,
+body.restaurant-themed .order-overview,
+body.restaurant-themed .detail-card,
+body.restaurant-themed .order-actions-panel {
+  border-color: var(--line);
+  background-color: var(--surface);
+}
+
+body.restaurant-themed .btn-primary,
+body.restaurant-themed .action-btn:not(.danger),
+body.restaurant-themed .orders-page .btn-primary,
+body.restaurant-themed .order-detail-page .btn-primary {
+  border-color: var(--brand);
+  background-color: var(--brand);
+  color: #fff;
+}
+
+body.restaurant-themed .btn-soft {
+  border-color: var(--brand-soft);
+  background-color: var(--brand-soft);
+  color: var(--brand-strong);
+}
+
+body.restaurant-themed .orders-eyebrow,
+body.restaurant-themed .detail-eyebrow,
+body.restaurant-themed .orders-dashboard-link span {
+  color: var(--brand-strong);
+}
+
+body.restaurant-themed .orders-dashboard-link:hover,
+body.restaurant-themed .back-link:hover {
+  border-color: var(--brand);
+  color: var(--brand-strong);
+}
+
+.dashboard-restaurant-card[data-restaurant-theme] {
+  border-color: color-mix(in srgb, var(--brand) 22%, #e1e8f4);
+}
+
+.dashboard-restaurant-card[data-restaurant-theme] .dashboard-card-icon {
+  background: var(--brand-soft);
+  color: var(--brand-strong);
+}
+
+.dashboard-restaurant-card[data-restaurant-theme] .dashboard-action-primary {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: #fff;
+}
+
+.theme-dialog {
+  width: min(560px, calc(100% - 28px));
+  max-width: none;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 24px 80px rgb(22 29 38 / 24%);
+}
+
+.theme-dialog::backdrop {
+  background: rgb(22 29 38 / 48%);
+  backdrop-filter: blur(3px);
+}
+
+.theme-dialog-content {
+  padding: clamp(20px, 5vw, 30px);
+}
+
+.theme-dialog-content h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.35rem;
+}
+
+.theme-dialog-description {
+  margin: 7px 0 20px;
+  color: var(--ink-2);
+}
+
+.theme-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.theme-choice {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  text-align: start;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
+}
+
+.theme-choice:hover {
+  transform: translateY(-2px);
+}
+
+.theme-choice[aria-pressed="true"] {
+  border-color: var(--theme-brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--theme-brand) 15%, transparent);
+}
+
+.theme-choice-preview {
+  display: flex;
+  min-height: 66px;
+  align-items: flex-end;
+  gap: 6px;
+  padding: 11px;
+  overflow: hidden;
+  border-radius: 10px;
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--theme-brand) 8%, white),
+      transparent
+    ),
+    var(--theme-soft);
+}
+
+.theme-choice-preview span {
+  width: 21px;
+  height: 21px;
+  border: 2px solid rgb(255 255 255 / 90%);
+  border-radius: 50%;
+  background: var(--theme-brand);
+  box-shadow: 0 1px 5px rgb(0 0 0 / 14%);
+}
+
+.theme-choice-preview span:nth-child(2) {
+  width: 15px;
+  height: 15px;
+  opacity: 0.65;
+}
+
+.theme-choice strong,
+.theme-choice small {
+  display: block;
+}
+
+.theme-choice strong {
+  font-size: 0.9rem;
+}
+
+.theme-choice small {
+  margin-top: 2px;
+  color: var(--ink-2);
+  font-size: 0.75rem;
+}
+
+.theme-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 22px;
+}
+
+@media (max-width: 420px) {
+  .theme-choices {
+    gap: 8px;
+  }
+
+  .theme-choice {
+    padding: 8px;
+  }
+}

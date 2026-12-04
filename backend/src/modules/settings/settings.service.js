@@ -3,12 +3,13 @@ import { AppError } from '../../utils/AppError.js';
 import { fail } from '../../utils/validate.js';
 
 const LOCALES = Object.freeze(['fr', 'ar', 'en']);
+const THEMES = Object.freeze(['classic', 'sage', 'ocean', 'berry']);
 const CURRENCY_RE = /^[A-Z]{3}$/;
 
 // The settings row is created automatically when a restaurant is created, so
 // a missing row means the trigger did not run. Treat it as a hard failure
 // rather than silently creating defaults.
-const SETTINGS_COLS = `currency, timezone, locale,
+const SETTINGS_COLS = `currency, timezone, locale, theme,
        dine_in_enabled as "dineInEnabled",
        takeaway_enabled as "takeawayEnabled",
        accepting_orders as "acceptingOrders",
@@ -113,11 +114,16 @@ export function parseSettingsPatch(body) {
   if (locale !== undefined && !LOCALES.includes(locale)) {
     fail('locale must be one of fr, ar, en');
   }
+  const theme = optionalString(body, 'theme', { max: 24 });
+  if (theme !== undefined && !THEMES.includes(theme)) {
+    fail(`theme must be one of ${THEMES.join(', ')}`);
+  }
 
   const patch = {
     currency,
     timezone,
     locale,
+    theme,
     dineInEnabled: optionalBool(body, 'dineInEnabled'),
     takeawayEnabled: optionalBool(body, 'takeawayEnabled'),
     acceptingOrders: optionalBool(body, 'acceptingOrders'),
@@ -150,6 +156,7 @@ const COLUMN_BY_FIELD = Object.freeze({
   currency: 'currency',
   timezone: 'timezone',
   locale: 'locale',
+  theme: 'theme',
   dineInEnabled: 'dine_in_enabled',
   takeawayEnabled: 'takeaway_enabled',
   acceptingOrders: 'accepting_orders',

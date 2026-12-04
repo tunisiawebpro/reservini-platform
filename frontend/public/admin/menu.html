@@ -6,6 +6,7 @@
     <title>Menu — Administration</title>
     <link rel="stylesheet" href="/css/ds.css" />
     <link rel="stylesheet" href="/css/admin.css" />
+    <link rel="stylesheet" href="/css/restaurant-theme.css" />
   </head>
   <body>
     <div class="shell">
@@ -25,6 +26,9 @@
           <button class="btn btn-ghost" id="editLogo" type="button" hidden>
             Logo du restaurant
           </button>
+          <button class="btn btn-ghost" id="editTheme" type="button" hidden>
+            Apparence
+          </button>
           <button class="btn" id="addProduct" hidden>+ Produit</button>
         </div>
         <div id="notice" class="muted" hidden></div>
@@ -39,6 +43,21 @@
         </div>
       </main>
     </div>
+    <dialog id="themeDialog" class="theme-dialog">
+      <div class="theme-dialog-content">
+        <h2 id="themeDialogTitle">Thème du restaurant</h2>
+        <p class="theme-dialog-description">
+          Choisissez une ambiance pour les pages de votre établissement.
+        </p>
+        <div id="themeChoices" class="theme-choices"></div>
+        <div class="theme-dialog-actions">
+          <button class="btn btn-ghost" id="cancelTheme" type="button">
+            Annuler
+          </button>
+          <button class="btn" id="saveTheme" type="button">Enregistrer</button>
+        </div>
+      </div>
+    </dialog>
     <script type="module" src="/js/admin/menu.js"></script>
   </body>
 </html>

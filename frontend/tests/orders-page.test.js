@@ -40,25 +40,29 @@ describe("orders page", () => {
         close() {}
       },
     );
-    api.get.mockResolvedValue({
-      orders: [
-        {
-          id: "8a45fcd4-d9fb-4b6d-9f7d-5b2a1e2bfc75",
-          orderNumber: 42,
-          status: "completed",
-          paymentStatus: "paid",
-          paymentMethod: "cash",
-          tableLabel: "Table 3",
-          orderType: "dine_in",
-          customerName: "<Test Customer>",
-          total: "2.250",
-          createdAt: "2026-11-11T20:00:00.000Z",
-        },
-      ],
-      counts: { total: 31 },
-      limit: 25,
-      offset: 0,
-    });
+    api.get.mockImplementation((path) =>
+      path.endsWith("/settings")
+        ? Promise.resolve({ settings: { theme: "ocean" } })
+        : Promise.resolve({
+            orders: [
+              {
+                id: "8a45fcd4-d9fb-4b6d-9f7d-5b2a1e2bfc75",
+                orderNumber: 42,
+                status: "completed",
+                paymentStatus: "paid",
+                paymentMethod: "cash",
+                tableLabel: "Table 3",
+                orderType: "dine_in",
+                customerName: "<Test Customer>",
+                total: "2.250",
+                createdAt: "2026-11-11T20:00:00.000Z",
+              },
+            ],
+            counts: { total: 31 },
+            limit: 25,
+            offset: 0,
+          }),
+    );
 
     await import("../public/js/pages/orders.js");
     await vi.waitFor(() => {
@@ -77,6 +81,7 @@ describe("orders page", () => {
     expect(document.getElementById("pagination").textContent).toContain(
       "of 31",
     );
+    expect(document.documentElement.dataset.restaurantTheme).toBe("ocean");
     expect(
       document
         .getElementById("pagination")

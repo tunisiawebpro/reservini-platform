@@ -197,12 +197,18 @@ test('staff reads settings but cannot change branding; other tenant gets 404', a
 });
 
 test('public menu exposes type and branding but no internal ids', async () => {
+  assert.equal(
+    (await api('PATCH', `/restaurants/${slug.a}/settings`, cookie.owner, { theme: 'ocean' }))
+      .status,
+    200
+  );
   const res = await fetch(`${base}/api/v1/public/restaurants/${slug.a}/menu`);
   assert.equal(res.status, 200);
   const text = await res.text();
   const { restaurant } = JSON.parse(text);
   assert.equal(restaurant.businessType, 'cafe');
   assert.equal(restaurant.brandColor, '#1A73E8');
+  assert.equal(restaurant.theme, 'ocean');
   assert.equal(restaurant.currency, 'TND');
   assert.equal(restaurant.acceptingOrders, true);
   assert.equal('id' in restaurant, false);

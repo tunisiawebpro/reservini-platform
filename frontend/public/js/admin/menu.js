@@ -4,6 +4,11 @@ import { enableRipples, toast, confirmDialog } from "/js/core/motion.js";
 import { escapeHtml } from "/js/core/ui.js";
 import { formatMoney, toMillimes } from "/js/core/money.js";
 import {
+  applyRestaurantTheme,
+  normalizeRestaurantTheme,
+  RESTAURANT_THEMES,
+} from "/js/core/restaurantTheme.js";
+import {
   MODES,
   modeOf,
   ruleText,
@@ -17,6 +22,8 @@ let canEdit = false;
 let categories = [];
 let products = [];
 let selected = null;
+let savedTheme = "classic";
+let previewTheme = "classic";
 
 const price = (v) => formatMoney(toMillimes(v), "TND", "fr");
 
@@ -495,6 +502,76 @@ $("editLogo").addEventListener("click", async () => {
   }
 });
 
+function renderThemeChoices() {
+  $("themeChoices").innerHTML = Object.entries(RESTAURANT_THEMES)
+    .map(
+      ([key, theme]) => `
+        <button
+          class="theme-choice"
+          type="button"
+          data-theme-choice="${key}"
+          aria-pressed="${key === previewTheme}"
+          style="--theme-brand:${theme.brand};--theme-soft:${theme.tokens["--brand-soft"]}"
+        >
+          <span class="theme-choice-preview" aria-hidden="true">
+            <span></span><span></span>
+          </span>
+          <span>
+            <strong>${escapeHtml(theme.label)}</strong>
+            <small>${escapeHtml(theme.description)}</small>
+          </span>
+        </button>
+      `,
+    )
+    .join("");
+}
+
+$("editTheme").addEventListener("click", () => {
+  previewTheme = savedTheme;
+  applyRestaurantTheme(previewTheme);
+  renderThemeChoices();
+  $("themeDialog").showModal();
+});
+
+$("themeChoices").addEventListener("click", (event) => {
+  const choice = event.target.closest("[data-theme-choice]");
+  if (!choice) return;
+  previewTheme = normalizeRestaurantTheme(choice.dataset.themeChoice);
+  applyRestaurantTheme(previewTheme);
+  renderThemeChoices();
+});
+
+$("cancelTheme").addEventListener("click", () => {
+  $("themeDialog").close("cancel");
+});
+
+$("themeDialog").addEventListener("close", (event) => {
+  if (event.currentTarget.returnValue !== "saved") {
+    applyRestaurantTheme(savedTheme);
+    previewTheme = savedTheme;
+  }
+});
+
+$("saveTheme").addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    const { settings } = await api.patch(`${base}/settings`, {
+      theme: previewTheme,
+    });
+    savedTheme = applyRestaurantTheme(settings.theme);
+    $("themeDialog").close("saved");
+    toast("Thème du restaurant enregistré ✓", "ok");
+  } catch (err) {
+    applyRestaurantTheme(savedTheme);
+    previewTheme = savedTheme;
+    renderThemeChoices();
+    toast(err.message, "bad");
+  } finally {
+    button.disabled = false;
+  }
+});
+
 (async function start() {
   enableRipples();
   $("kitchenLink").href = `/kitchen.html?slug=${encodeURIComponent(slug)}`;
@@ -508,9 +585,11 @@ $("editLogo").addEventListener("click", async () => {
       return;
     }
     $("venue").textContent = mine.name;
+    savedTheme = applyRestaurantTheme(mine.theme);
     canEdit = ["owner", "manager"].includes(mine.role);
     $("addProduct").hidden = $("addCat").hidden = !canEdit;
     $("editLogo").hidden = !canEdit;
+    $("editTheme").hidden = !canEdit;
     if (!canEdit) {
       $("notice").hidden = false;
       $("notice").textContent =

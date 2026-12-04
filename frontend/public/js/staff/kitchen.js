@@ -2,6 +2,7 @@
 import { api } from "/js/core/api.js";
 import { enableRipples, toast, confirmDialog } from "/js/core/motion.js";
 import { escapeHtml } from "/js/core/ui.js";
+import { applyRestaurantTheme } from "/js/core/restaurantTheme.js";
 
 const slug = new URLSearchParams(location.search).get("slug") || "";
 const base = `/restaurants/${encodeURIComponent(slug)}/orders`;
@@ -173,6 +174,7 @@ async function start() {
       return;
     }
     role = mine.role;
+    applyRestaurantTheme(mine.theme);
     $("venue").textContent = mine.name;
   } catch {
     return;

@@ -3,6 +3,7 @@ import { api } from "/js/core/api.js";
 import { enableRipples, toast, confirmDialog } from "/js/core/motion.js";
 import { escapeHtml } from "/js/core/ui.js";
 import { bulkLabels, isLocalLink } from "/js/admin/tableLinks.js";
+import { applyRestaurantTheme } from "/js/core/restaurantTheme.js";
 
 const slug = new URLSearchParams(location.search).get("slug") || "";
 const base = `/restaurants/${encodeURIComponent(slug)}`;
@@ -181,6 +182,7 @@ $("addMany").addEventListener("click", () =>
         '<div class="empty">Établissement introuvable.</div>';
       return;
     }
+    applyRestaurantTheme(mine.theme);
     $("venue").textContent = mine.name;
     if (!["owner", "manager"].includes(mine.role)) {
       $("tables").innerHTML = "";

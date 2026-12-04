@@ -35,6 +35,7 @@ describe("dashboard page", () => {
           name: "Cafe <Central>",
           slug: "cafe-central",
           role: "owner",
+          theme: "sage",
         },
       ],
     });
@@ -52,6 +53,15 @@ describe("dashboard page", () => {
     ).toBe("/kitchen.html?slug=cafe-central");
     expect(container.textContent).toContain("Cartes QR + NFC");
     expect(container.textContent).toContain("Propriétaire");
+    expect(
+      container.querySelector(".dashboard-restaurant-card").dataset
+        .restaurantTheme,
+    ).toBe("sage");
+    expect(
+      container
+        .querySelector(".dashboard-restaurant-card")
+        .style.getPropertyValue("--brand"),
+    ).toBe("#47724f");
     expect(document.getElementById("restaurantCount").textContent).toBe(
       "1 restaurant",
     );

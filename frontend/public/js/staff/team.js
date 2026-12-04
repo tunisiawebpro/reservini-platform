@@ -1,8 +1,13 @@
 import { api } from "/js/core/api.js";
 import { showToast } from "/js/core/ui.js";
+import { loadRestaurantTheme } from "/js/core/restaurantTheme.js";
 
 const params = new URLSearchParams(location.search);
 const slug = params.get("slug") || "";
+loadRestaurantTheme(slug).catch((err) => {
+  if (err.status !== 401)
+    console.error("Could not load restaurant theme.", err);
+});
 
 const rosterContainer = document.getElementById("rosterContainer");
 const invitationsContainer = document.getElementById("invitationsContainer");

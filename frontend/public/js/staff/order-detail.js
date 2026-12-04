@@ -6,6 +6,7 @@ import {
   escapeHtml,
   showToast,
 } from "/js/core/ui.js";
+import { applyRestaurantTheme } from "/js/core/restaurantTheme.js";
 
 const params = new URLSearchParams(location.search);
 const slug = params.get("slug") || "";
@@ -297,13 +298,14 @@ document
 async function start() {
   try {
     const { restaurants } = await api.get("/restaurants");
-    role =
-      restaurants.find((restaurant) => restaurant.slug === slug)?.role ?? "";
+    const restaurant = restaurants.find((entry) => entry.slug === slug);
+    role = restaurant?.role ?? "";
     if (!role) {
       container.innerHTML =
         '<div class="empty-state">Restaurant not found.</div>';
       return;
     }
+    applyRestaurantTheme(restaurant.theme);
     await loadOrder();
   } catch (err) {
     error.textContent = err.message || "Failed to load order.";

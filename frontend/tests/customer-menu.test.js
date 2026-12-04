@@ -37,6 +37,7 @@ function menuResponse() {
       name: "Café Démo",
       currency: "TND",
       locale: "fr",
+      theme: "sage",
       logoUrl: `/uploads/${"a".repeat(32)}.png`,
       coverUrl: `/uploads/${"b".repeat(32)}.webp`,
       acceptingOrders: true,
@@ -72,6 +73,9 @@ describe("customer menu table ordering", () => {
     sessionStorage.clear();
     localStorage.clear();
     document.body.innerHTML = "";
+    document.body.classList.remove("restaurant-themed");
+    document.documentElement.style.cssText = "";
+    document.documentElement.removeAttribute("data-restaurant-theme");
     history.replaceState(null, "", "/");
   });
 
@@ -93,6 +97,10 @@ describe("customer menu table ordering", () => {
     expect(document.querySelector("[data-add]").disabled).toBe(true);
     expect(document.getElementById("checkout").disabled).toBe(true);
     expect(document.documentElement.lang).toBe("fr");
+    expect(document.documentElement.dataset.restaurantTheme).toBe("sage");
+    expect(document.documentElement.style.getPropertyValue("--brand")).toBe(
+      "#47724f",
+    );
     expect(document.querySelector(".language-switch")).toBeNull();
     expect(document.querySelector(".app-header")).toBeNull();
     expect(document.querySelector(".venue-logo").getAttribute("src")).toContain(

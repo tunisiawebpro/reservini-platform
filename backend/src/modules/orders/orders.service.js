@@ -73,8 +73,11 @@ export async function getOrderView(db, orderId) {
       `select o.id, o.order_number, o.public_token, o.order_type, o.table_label, o.status,
             o.payment_status, o.currency, o.subtotal::text as subtotal,
             o.service_charge::text as service_charge, o.tax_total::text as tax_total,
-            o.total::text as total, o.created_at, r.slug, r.name as restaurant_name
-       from orders o join restaurants r on r.id = o.restaurant_id
+            o.total::text as total, o.created_at, r.slug, r.name as restaurant_name,
+            s.theme as restaurant_theme
+       from orders o
+       join restaurants r on r.id = o.restaurant_id
+       join restaurant_settings s on s.restaurant_id = r.id
       where o.id = $1`,
       [orderId]
     )
@@ -112,7 +115,7 @@ export async function getOrderView(db, orderId) {
     taxTotal: o.tax_total,
     total: o.total,
     createdAt: o.created_at,
-    restaurant: { slug: o.slug, name: o.restaurant_name },
+    restaurant: { slug: o.slug, name: o.restaurant_name, theme: o.restaurant_theme },
     items: items.map((i) => ({
       name: i.product_name,
       quantity: i.quantity,

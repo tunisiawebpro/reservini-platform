@@ -1,5 +1,6 @@
 import { api } from "../core/api.js";
 import { myRestaurants, logout } from "../core/auth.js";
+import { applyRestaurantTheme } from "../core/restaurantTheme.js";
 
 document
   .getElementById("logoutBtn")
@@ -96,6 +97,11 @@ try {
           `,
         )
         .join("");
+    container
+      .querySelectorAll(".dashboard-restaurant-card")
+      .forEach((card, index) =>
+        applyRestaurantTheme(restaurants[index].theme, card),
+      );
   }
 } catch (err) {
   restaurantCount.hidden = true;

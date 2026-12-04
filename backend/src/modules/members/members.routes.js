@@ -27,9 +27,10 @@ export function membersRouter() {
     requireAuth,
     handler(async (req, res) => {
       const r = await pool.query(
-        `select r.slug, r.name, m.role
+        `select r.slug, r.name, m.role, s.theme
          from restaurant_members m
          join restaurants r on r.id = m.restaurant_id
+         join restaurant_settings s on s.restaurant_id = r.id
         where m.user_id = $1 and m.active and r.status in ('onboarding', 'active')
         order by r.name`,
         [req.user.id]

@@ -1,21 +1,32 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr" dir="ltr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Track Order</title>
-    <link rel="stylesheet" href="/css/style.css" />
+    <meta
+      name="description"
+      content="Suivez les étapes de préparation de votre commande."
+    />
+    <meta name="theme-color" content="#faf7f3" />
+    <title>Suivi de commande</title>
+    <link rel="stylesheet" href="/css/ds.css" />
+    <link rel="stylesheet" href="/css/customer-track.css" />
+    <link rel="stylesheet" href="/css/restaurant-theme.css" />
   </head>
-  <body>
-    <header>
-      <a href="/" class="brand">Restaurant Platform</a>
-      <nav></nav>
+  <body class="order-tracking-page">
+    <a class="tracking-skip-link" href="#track">Passer au suivi</a>
+    <header class="tracking-header">
+      <a class="tracking-brand" href="/" aria-label="Reservini">
+        <span class="tracking-brand-mark" aria-hidden="true">R</span>
+        Reservini
+      </a>
+      <p class="tracking-live" id="liveStatus" role="status">
+        Mise à jour automatique
+      </p>
     </header>
-    <main>
-      <div class="form-card" style="max-width: 600px; margin: 2rem auto">
-        <h1 class="page-title">Track Your Order</h1>
-        <p id="venueName" style="color: #6b7280; margin-bottom: 1rem"></p>
-        <div id="track"></div>
+    <main class="tracking-main">
+      <div id="track" aria-live="polite">
+        <div class="tracking-loading" role="status">Chargement du suivi…</div>
       </div>
     </main>
     <div id="toast"></div>
