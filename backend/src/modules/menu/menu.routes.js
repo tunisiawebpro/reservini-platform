@@ -59,6 +59,18 @@ async function archiveRow(table, id, restaurantId) {
   if (!r.rows[0]) throw notFound();
 }
 
+async function hardDeleteRow(table, id, restaurantId) {
+  // A row can only be permanently removed after it has been archived first,
+  // mirroring the restaurant archive-then-purge workflow.
+  const r = await pool.query(
+    `delete from ${table}
+      where id = $1 and restaurant_id = $2 and archived_at is not null
+      returning id`,
+    [id, restaurantId]
+  );
+  if (!r.rows[0]) throw notFound();
+}
+
 async function assertCategory(restaurantId, categoryId) {
   if (!isUuid(categoryId)) fail('categoryId is invalid');
   const r = await pool.query(
@@ -92,9 +104,12 @@ export function menuRouter() {
     requireAuth,
     requireRole(...READ),
     handler(async (req, res) => {
+      const archived = req.query.archived === 'true';
       const r = await pool.query(
         `select ${CATEGORY_COLS} from categories
-        where restaurant_id = $1 and archived_at is null order by position, name`,
+        where restaurant_id = $1 and ${
+          archived ? 'archived_at is not null' : 'archived_at is null'
+        } order by position, name`,
         [req.tenant.id]
       );
       res.json({ categories: r.rows });
@@ -159,12 +174,23 @@ export function menuRouter() {
     })
   );
 
+  router.delete(
+    `${base}/categories/:id/permanent`,
+    requireAuth,
+    requireRole(...WRITE),
+    handler(async (req, res) => {
+      await hardDeleteRow('categories', idParam(req), req.tenant.id);
+      res.status(204).end();
+    })
+  );
+
   // ---------- products ----------
   router.get(
     `${base}/products`,
     requireAuth,
     requireRole(...READ),
     handler(async (req, res) => {
+      const archived = req.query.archived === 'true';
       const params = [req.tenant.id];
       let extra = '';
       if (req.query.categoryId !== undefined) {
@@ -174,7 +200,9 @@ export function menuRouter() {
       }
       const r = await pool.query(
         `select ${PRODUCT_COLS} from products
-        where restaurant_id = $1 and archived_at is null ${extra} order by position, name`,
+        where restaurant_id = $1 and ${
+          archived ? 'archived_at is not null' : 'archived_at is null'
+        } ${extra} order by position, name`,
         params
       );
       res.json({ products: r.rows });
@@ -231,6 +259,16 @@ export function menuRouter() {
     requireRole(...WRITE),
     handler(async (req, res) => {
       await archiveRow('products', idParam(req), req.tenant.id);
+      res.status(204).end();
+    })
+  );
+
+  router.delete(
+    `${base}/products/:id/permanent`,
+    requireAuth,
+    requireRole(...WRITE),
+    handler(async (req, res) => {
+      await hardDeleteRow('products', idParam(req), req.tenant.id);
       res.status(204).end();
     })
   );

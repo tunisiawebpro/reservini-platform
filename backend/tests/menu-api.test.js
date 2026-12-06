@@ -271,6 +271,72 @@ test('a category with active products cannot be archived until they are archived
   );
 });
 
+test('owner can archive then permanently delete a product', async () => {
+  const cat = await mkCategory(cookie.ownerA, slug.a);
+  const product = await mkProduct(cookie.ownerA, slug.a, cat.id);
+  assert.equal(
+    (await api('DELETE', `/restaurants/${slug.a}/products/${product.id}`, cookie.ownerA)).status,
+    204
+  );
+  assert.equal(
+    (await api('DELETE', `/restaurants/${slug.a}/products/${product.id}/permanent`, cookie.ownerA))
+      .status,
+    204
+  );
+  const row = await pool.query('select 1 from products where id = $1', [product.id]);
+  assert.equal(row.rowCount, 0);
+});
+
+test('permanent delete is refused for a product that is not archived', async () => {
+  const cat = await mkCategory(cookie.ownerA, slug.a);
+  const product = await mkProduct(cookie.ownerA, slug.a, cat.id);
+  assert.equal(
+    (await api('DELETE', `/restaurants/${slug.a}/products/${product.id}/permanent`, cookie.ownerA))
+      .status,
+    404
+  );
+  const row = await pool.query('select archived_at from products where id = $1', [product.id]);
+  assert.equal(row.rows[0].archived_at, null);
+});
+
+test('staff cannot permanently delete a product', async () => {
+  const cat = await mkCategory(cookie.ownerA, slug.a);
+  const product = await mkProduct(cookie.ownerA, slug.a, cat.id);
+  await api('DELETE', `/restaurants/${slug.a}/products/${product.id}`, cookie.ownerA);
+  assert.equal(
+    (await api('DELETE', `/restaurants/${slug.a}/products/${product.id}/permanent`, cookie.staffA))
+      .status,
+    403
+  );
+});
+
+test('owner can permanently delete an empty archived category', async () => {
+  const cat = await mkCategory(cookie.ownerA, slug.a);
+  assert.equal(
+    (await api('DELETE', `/restaurants/${slug.a}/categories/${cat.id}`, cookie.ownerA)).status,
+    204
+  );
+  assert.equal(
+    (await api('DELETE', `/restaurants/${slug.a}/categories/${cat.id}/permanent`, cookie.ownerA))
+      .status,
+    204
+  );
+  const row = await pool.query('select 1 from categories where id = $1', [cat.id]);
+  assert.equal(row.rowCount, 0);
+});
+
+test('archived category that still holds products cannot be permanently deleted', async () => {
+  const cat = await mkCategory(cookie.ownerA, slug.a);
+  const product = await mkProduct(cookie.ownerA, slug.a, cat.id);
+  await api('DELETE', `/restaurants/${slug.a}/products/${product.id}`, cookie.ownerA);
+  await api('DELETE', `/restaurants/${slug.a}/categories/${cat.id}`, cookie.ownerA);
+  assert.equal(
+    (await api('DELETE', `/restaurants/${slug.a}/categories/${cat.id}/permanent`, cookie.ownerA))
+      .status,
+    409
+  );
+});
+
 test('owner creates a table with a long random token and a QR link, and can rotate it', async () => {
   const table = await mkTable(cookie.ownerA, slug.a);
   assert.ok(table.token.length >= 32);

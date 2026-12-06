@@ -22,7 +22,10 @@ const $ = (id) => document.getElementById(id);
 let canEdit = false;
 let categories = [];
 let products = [];
+let archivedCategories = [];
+let archivedProducts = [];
 let selected = null;
+let showArchived = false;
 let savedTheme = "classic";
 let previewTheme = "classic";
 
@@ -88,10 +91,18 @@ function openForm({
 }
 
 async function reload() {
-  [categories, products] = await Promise.all([
-    api.get(`${base}/categories`),
-    api.get(`${base}/products`),
-  ]).then(([c, p]) => [c.categories, p.products]);
+  [categories, products, archivedCategories, archivedProducts] =
+    await Promise.all([
+      api.get(`${base}/categories`),
+      api.get(`${base}/products`),
+      api.get(`${base}/categories?archived=true`),
+      api.get(`${base}/products?archived=true`),
+    ]).then(([c, p, ac, ap]) => [
+      c.categories,
+      p.products,
+      ac.categories,
+      ap.products,
+    ]);
   if (!categories.some((c) => c.id === selected))
     selected = categories[0]?.id ?? null;
   render();
@@ -126,6 +137,44 @@ function render() {
             .join("")
         : '<div class="empty"><span class="icon">☕</span>Aucun produit dans cette catégorie.</div>'
     }`;
+  renderArchiveControls();
+}
+
+function archivedHtml() {
+  if (!archivedCategories.length && !archivedProducts.length) return "";
+  const catHtml = archivedCategories.length
+    ? `<div class="row"><h3 style="margin:0;flex:1">Catégories archivées</h3>${canEdit ? '<button class="btn btn-ghost" data-act="toggle-archived">Masquer</button>' : ""}</div>
+      ${archivedCategories
+        .map(
+          (c) =>
+            `<div class="card prod archived-cat" data-id="${escapeHtml(c.id)}" style="grid-template-columns:1fr auto"><div><strong>${escapeHtml(c.name)}</strong></div>${canEdit ? '<button class="btn btn-ghost btn-danger" data-act="purge-cat" style="min-block-size:36px" aria-label="Supprimer définitivement">Suppr. définitive</button>' : ""}</div>`,
+        )
+        .join("")}`
+    : "";
+  const prodHtml = archivedProducts.length
+    ? `<div class="row" style="margin-block-start:12px"><h3 style="margin:0;flex:1">Produits archivés</h3>${canEdit ? '<button class="btn btn-ghost" data-act="toggle-archived">Masquer</button>' : ""}</div>
+      ${archivedProducts
+        .map(
+          (p) =>
+            `<div class="card prod" data-id="${escapeHtml(p.id)}" style="grid-template-columns:56px 1fr auto auto">${p.imageUrl ? `<img class="thumb" src="${escapeHtml(p.imageUrl)}" alt="" loading="lazy">` : '<div class="thumb ph" aria-hidden="true">🍽</div>'}<div><strong>${escapeHtml(p.name)}</strong><div class="muted" style="font-size:.9rem">${price(p.price)}</div></div>${canEdit ? '<button class="btn btn-ghost btn-danger" data-act="purge-prod" style="min-block-size:36px" aria-label="Supprimer définitivement">Suppr. définitive</button>' : ""}</div>`,
+        )
+        .join("")}`
+    : "";
+  return `<section id="archivedSection" style="border-top:1px solid var(--line);padding-block-start:16px;margin-block-start:20px">${catHtml}${prodHtml}</section>`;
+}
+
+function renderArchiveControls() {
+  const total = archivedCategories.length + archivedProducts.length;
+  document.getElementById("archiveControls")?.remove();
+  document.getElementById("archivedSection")?.remove();
+  if (!total) return;
+  $("products").insertAdjacentHTML(
+    "beforeend",
+    `<div id="archiveControls"><div class="row" style="margin-block-start:16px"><button class="btn btn-ghost" data-act="toggle-archived">${showArchived ? "Masquer les archivés" : `Voir les archivés (${total})`}</button></div></div>`,
+  );
+  if (showArchived) {
+    $("products").insertAdjacentHTML("beforeend", archivedHtml());
+  }
 }
 
 // Photos are shrunk in the browser (max 1024px, WebP) so uploads stay small on slow connections.
@@ -392,14 +441,22 @@ document.addEventListener("click", async (e) => {
   const btn = e.target.closest("[data-act]");
   if (!btn || btn.dataset.act === "avail") return;
   const id = btn.closest(".prod")?.dataset.id;
-  const p = products.find((x) => x.id === id);
+  const item =
+    products.find((x) => x.id === id) ??
+    archivedProducts.find((x) => x.id === id) ??
+    archivedCategories.find((x) => x.id === id);
   try {
-    if (btn.dataset.act === "edit") editProduct(p);
-    else if (btn.dataset.act === "opts") manageOptions(p);
+    if (btn.dataset.act === "toggle-archived") {
+      showArchived = !showArchived;
+      render();
+      return;
+    }
+    if (btn.dataset.act === "edit") editProduct(item);
+    else if (btn.dataset.act === "opts") manageOptions(item);
     else if (
       btn.dataset.act === "del" &&
       (await confirmDialog({
-        title: `Archiver « ${p.name} » ?`,
+        title: `Archiver « ${item.name} » ?`,
         message:
           "Le produit disparaît du menu. Les anciennes commandes gardent leur historique.",
         danger: true,
@@ -408,6 +465,18 @@ document.addEventListener("click", async (e) => {
       await api.del(`${base}/products/${id}`);
       await reload();
       toast("Produit archivé");
+    } else if (
+      btn.dataset.act === "purge-prod" &&
+      (await confirmDialog({
+        title: `Supprimer définitivement « ${item.name} » ?`,
+        message:
+          "Cette suppression est irréversible. Le produit et son historique lié sont supprimés. Les anciennes commandes gardent leur historique.",
+        danger: true,
+      }))
+    ) {
+      await api.del(`${base}/products/${id}/permanent`);
+      await reload();
+      toast("Produit supprimé définitivement");
     } else if (btn.dataset.act === "ren-cat") {
       const c = categories.find((x) => x.id === selected);
       openForm({
@@ -419,6 +488,18 @@ document.addEventListener("click", async (e) => {
           await reload();
         },
       });
+    } else if (
+      btn.dataset.act === "purge-cat" &&
+      (await confirmDialog({
+        title: `Supprimer définitivement « ${item.name} » ?`,
+        message:
+          "Cette suppression est irréversible. La catégorie et ses produits sont supprimés. Les anciennes commandes gardent leur historique.",
+        danger: true,
+      }))
+    ) {
+      await api.del(`${base}/categories/${id}/permanent`);
+      await reload();
+      toast("Catégorie supprimée définitivement");
     } else if (
       btn.dataset.act === "del-cat" &&
       (await confirmDialog({
