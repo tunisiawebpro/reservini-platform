@@ -13,9 +13,7 @@ api
   .then(() => location.replace("/dashboard.html"))
   .catch((err) => {
     if (err.status !== 401) {
-      error.textContent =
-        "Impossible de vérifier la session. Vous pouvez tout de même vous connecter.";
-      error.style.display = "block";
+      console.error("Could not check the current session.", err);
     }
   });
 

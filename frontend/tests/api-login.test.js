@@ -32,6 +32,25 @@ describe("401 handling", () => {
     expect(location.href).toBe("/login.html");
   });
 
+  it("an unauthenticated session check returns 401 without redirecting", async () => {
+    vi.stubGlobal("location", { href: "/dashboard.html" });
+    vi.stubGlobal(
+      "fetch",
+      reply(401, {
+        error: {
+          code: "unauthenticated",
+          message: "Authentication required",
+        },
+      }),
+    );
+
+    await expect(api.get("/auth/me")).rejects.toMatchObject({
+      message: "Authentication required",
+      status: 401,
+    });
+    expect(location.href).toBe("/dashboard.html");
+  });
+
   it("an expired session elsewhere redirects to the login page", async () => {
     vi.stubGlobal("location", { href: "/kitchen.html" });
     vi.stubGlobal(
