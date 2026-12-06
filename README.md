@@ -122,6 +122,10 @@ test scripts load it without replacing variables already set by the shell or
 CI. Use Render's external URL with `sslmode=require`, and never point tests at
 the production database.
 
+Staff sign-in sessions last 12 hours by default. Users may choose “Rester
+connecté” to keep a browser session for up to 30 days; signing out revokes the
+server-side session immediately.
+
 ```bash
 cd backend
 npm test

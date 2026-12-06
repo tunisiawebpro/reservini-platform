@@ -18,9 +18,14 @@ test('builds a French invitation email with escaped restaurant data and an accou
   });
 
   assert.match(email.subject, /Café <Vegas>/);
+  assert.doesNotMatch(email.subject, /Reservini/);
   assert.match(email.text, /propriétaire/);
+  assert.match(email.text, /L’équipe de Café <Vegas>/);
+  assert.match(email.text, /Propulsé par Reservini/);
   assert.match(email.text, /https:\/\/reservini\.example\/invite\.html/);
   assert.match(email.html, /Café &lt;Vegas&gt;/);
+  assert.match(email.html, /Propulsé par Reservini/);
+  assert.doesNotMatch(email.html, /Reservini · Espace restaurant/);
   assert.match(email.html, /Créer mon compte et rejoindre/);
   assert.match(email.html, /valable 72 heures/);
 });

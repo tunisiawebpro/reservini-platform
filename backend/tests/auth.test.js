@@ -59,6 +59,34 @@ test('raw session token is never stored, only its hash', async () => {
   assert.equal(hashed.rowCount, 1);
 });
 
+test('remembered sessions persist for 30 days and remain server-side revocable', async () => {
+  const base = start();
+  const res = await post(base, '/login', { email, password, rememberMe: true });
+  assert.equal(res.status, 200);
+  const token = cookieOf(res).split('=')[1];
+  const setCookie = res.headers.getSetCookie()[0];
+  assert.match(setCookie, /Max-Age=2592000/i);
+
+  const session = await pool.query(
+    `select expires_at > now() + interval '29 days' as remembered
+       from sessions where token_hash = $1`,
+    [crypto.createHash('sha256').update(token).digest('hex')]
+  );
+  assert.equal(session.rows[0].remembered, true);
+
+  const out = await post(base, '/logout', undefined, { cookie: cookieOf(res) });
+  assert.equal(out.status, 204);
+  const me = await fetch(`${base}/api/v1/auth/me`, {
+    headers: { cookie: cookieOf(res) },
+  });
+  assert.equal(me.status, 401);
+});
+
+test('rememberMe must be a boolean when supplied', async () => {
+  const res = await post(start(), '/login', { email, password, rememberMe: 'yes' });
+  assert.equal(res.status, 400);
+});
+
 test('/me needs a valid session', async () => {
   const base = start();
   assert.equal((await fetch(`${base}/api/v1/auth/me`)).status, 401);

@@ -1,6 +1,9 @@
 import { api } from "/js/core/api.js";
 import { showToast, escapeHtml } from "/js/core/ui.js";
 import { confirmDialog } from "/js/core/motion.js";
+import { renderPlatformCredit } from "/js/core/restaurantBranding.js";
+
+renderPlatformCredit();
 
 const container = document.getElementById("restaurantsContainer");
 const error = document.getElementById("error");

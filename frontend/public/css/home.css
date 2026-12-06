@@ -69,8 +69,33 @@
     transparent 70%
   );
 }
+body.auth-page {
+  display: flex;
+  min-block-size: 100vh;
+  flex-direction: column;
+}
+body.auth-page .login-wrap {
+  flex: 1;
+  min-block-size: 0;
+}
 .login-card {
   inline-size: min(420px, 100%);
   display: grid;
   gap: 14px;
+}
+.remember-session {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--ink-2);
+  font-size: 0.9rem;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.remember-session input {
+  flex: 0 0 auto;
+  inline-size: 16px;
+  block-size: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--brand);
 }

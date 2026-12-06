@@ -5,6 +5,7 @@ import { escapeHtml } from "../core/ui.js";
 import { venueFromLocation } from "./venue.js";
 import { formatMoney, lineTotal, toMillimes } from "../core/money.js";
 import { applyRestaurantTheme } from "../core/restaurantTheme.js";
+import { renderPlatformCredit } from "../core/restaurantBranding.js";
 
 const params = new URLSearchParams(location.search);
 const slug = venueFromLocation(location.pathname, location.search);
@@ -44,6 +45,7 @@ if (previousRestaurantSlug && previousRestaurantSlug !== slug) {
   sessionStorage.removeItem("tableToken");
   sessionStorage.removeItem("tableLabel");
   sessionStorage.removeItem("restaurantName");
+  sessionStorage.removeItem("restaurantLogoUrl");
 }
 try {
   cart = normalizeCart(JSON.parse(sessionStorage.getItem("cart") || "[]"));
@@ -91,6 +93,7 @@ function updateLocaleControls() {
 function applyBrand(v) {
   applyRestaurantTheme(v.theme);
   sessionStorage.setItem("restaurantName", v.name);
+  sessionStorage.setItem("restaurantLogoUrl", v.logoUrl || "");
   if (/^#[0-9a-fA-F]{6}$/.test(v.brandColor ?? ""))
     document.documentElement.style.setProperty("--venue", v.brandColor);
   document.title = `${v.name} — La carte`;
@@ -478,6 +481,7 @@ async function load() {
     else location.replace("/");
     return;
   }
+  renderPlatformCredit();
   enableRipples();
   updateLocaleControls();
   try {

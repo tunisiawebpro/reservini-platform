@@ -106,7 +106,7 @@ const DICT = {
     "track.pushUnsupported":
       "Ce navigateur ne prend pas en charge les notifications en arrière-plan.",
     "track.pushInstall":
-      "Sur iPhone ou iPad, ajoutez d’abord Reservini à l’écran d’accueil, puis activez les notifications.",
+      "Sur iPhone ou iPad, ajoutez le site du restaurant à l’écran d’accueil, puis activez les notifications.",
     "track.pushWorking": "Activation des notifications…",
     "track.pushError": "Activation impossible. Réessayez.",
   },
@@ -211,7 +211,7 @@ const DICT = {
       "الإشعارات في الخلفية غير متاحة حالياً. ستبقى حالة الطلب محدثة في هذه الصفحة.",
     "track.pushUnsupported": "هذا المتصفح لا يدعم الإشعارات في الخلفية.",
     "track.pushInstall":
-      "على iPhone أو iPad، أضف Reservini أولاً إلى الشاشة الرئيسية ثم فعّل الإشعارات.",
+      "على iPhone أو iPad، أضف موقع المطعم أولاً إلى الشاشة الرئيسية ثم فعّل الإشعارات.",
     "track.pushWorking": "جارٍ تفعيل الإشعارات…",
     "track.pushError": "تعذّر تفعيل الإشعارات. حاول مجدداً.",
   },
@@ -317,7 +317,7 @@ const DICT = {
     "track.pushUnsupported":
       "This browser does not support background notifications.",
     "track.pushInstall":
-      "On iPhone or iPad, first add Reservini to your Home Screen, then enable notifications.",
+      "On iPhone or iPad, add the restaurant site to your Home Screen, then enable notifications.",
     "track.pushWorking": "Enabling notifications…",
     "track.pushError": "Could not enable notifications. Try again.",
   },

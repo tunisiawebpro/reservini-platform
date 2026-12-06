@@ -3,6 +3,7 @@ import { api } from "/js/core/api.js";
 import { enableRipples, toast, confirmDialog } from "/js/core/motion.js";
 import { escapeHtml } from "/js/core/ui.js";
 import { applyRestaurantTheme } from "/js/core/restaurantTheme.js";
+import { applyRestaurantBranding } from "/js/core/restaurantBranding.js";
 
 const slug = new URLSearchParams(location.search).get("slug") || "";
 const base = `/restaurants/${encodeURIComponent(slug)}/orders`;
@@ -164,6 +165,7 @@ function connect() {
 
 async function start() {
   enableRipples();
+  applyRestaurantBranding(null);
   $("venue").textContent = slug;
   try {
     const { restaurants } = await api.get("/restaurants");
@@ -175,7 +177,7 @@ async function start() {
     }
     role = mine.role;
     applyRestaurantTheme(mine.theme);
-    $("venue").textContent = mine.name;
+    applyRestaurantBranding(mine);
   } catch {
     return;
   }

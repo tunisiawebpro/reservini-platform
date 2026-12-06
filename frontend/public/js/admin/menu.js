@@ -8,6 +8,7 @@ import {
   normalizeRestaurantTheme,
   RESTAURANT_THEMES,
 } from "/js/core/restaurantTheme.js";
+import { applyRestaurantBranding } from "/js/core/restaurantBranding.js";
 import {
   MODES,
   modeOf,
@@ -573,6 +574,7 @@ $("saveTheme").addEventListener("click", async (event) => {
 });
 
 (async function start() {
+  applyRestaurantBranding(null);
   enableRipples();
   $("kitchenLink").href = `/kitchen.html?slug=${encodeURIComponent(slug)}`;
   $("tablesLink").href = `/admin/tables.html?slug=${encodeURIComponent(slug)}`;
@@ -584,7 +586,7 @@ $("saveTheme").addEventListener("click", async (event) => {
         '<div class="empty">Établissement introuvable.</div>';
       return;
     }
-    $("venue").textContent = mine.name;
+    applyRestaurantBranding(mine);
     savedTheme = applyRestaurantTheme(mine.theme);
     canEdit = ["owner", "manager"].includes(mine.role);
     $("addProduct").hidden = $("addCat").hidden = !canEdit;

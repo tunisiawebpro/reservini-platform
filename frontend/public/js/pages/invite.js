@@ -1,4 +1,7 @@
 import { api } from "/js/core/api.js";
+import { renderPlatformCredit } from "/js/core/restaurantBranding.js";
+
+renderPlatformCredit();
 
 const params = new URLSearchParams(location.search);
 const slug = params.get("slug") || "";
@@ -39,9 +42,9 @@ function ensureInvitation() {
   return false;
 }
 
-async function signIn(email, password) {
+async function signIn(email, password, rememberMe) {
   try {
-    await api.post("/auth/login", { email, password });
+    await api.post("/auth/login", { email, password, rememberMe });
     return true;
   } catch (err) {
     if (err.status === 401) {
@@ -62,6 +65,7 @@ registerForm.addEventListener("submit", async (event) => {
   const form = new FormData(registerForm);
   const email = String(form.get("email")).trim();
   const password = String(form.get("password"));
+  const rememberMe = form.get("rememberMe") === "on";
   let accountCreated = false;
   button.disabled = true;
   error.hidden = true;
@@ -77,7 +81,7 @@ registerForm.addEventListener("submit", async (event) => {
       },
     );
     accountCreated = true;
-    if (!(await signIn(email, password))) {
+    if (!(await signIn(email, password, rememberMe))) {
       setMode("login");
       document.getElementById("loginEmail").value = email;
       showMessage(
@@ -119,11 +123,12 @@ loginForm.addEventListener("submit", async (event) => {
   const form = new FormData(loginForm);
   const email = String(form.get("email")).trim();
   const password = String(form.get("password"));
+  const rememberMe = form.get("rememberMe") === "on";
   button.disabled = true;
   error.hidden = true;
   message.hidden = true;
   try {
-    if (!(await signIn(email, password))) return;
+    if (!(await signIn(email, password, rememberMe))) return;
     await api.post(
       `/restaurants/${encodeURIComponent(slug)}/team/invitations/accept`,
       { token },

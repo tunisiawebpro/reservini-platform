@@ -450,10 +450,11 @@ test('order numbers are sequential and unique per restaurant', async () => {
   assert.equal(new Set([...numbers, ...more]).size, 9);
 });
 
-test('tracking by public token works and leaks no internal or personal data', async () => {
-  await pool.query(`update restaurant_settings set theme = 'berry' where restaurant_id = $1`, [
-    rid.a,
-  ]);
+test('tracking by public token returns restaurant branding and leaks no internal or personal data', async () => {
+  await pool.query(
+    `update restaurant_settings set theme = 'berry', logo_url = $2 where restaurant_id = $1`,
+    [rid.a, `/uploads/${'a'.repeat(32)}.webp`]
+  );
   const res = await post(
     slug.a,
     dineIn([line(ids.tea)], { customerPhone: '+216 20 123 456', notes: 'no sugar' })
@@ -467,6 +468,7 @@ test('tracking by public token works and leaks no internal or personal data', as
   assert.equal(body.order.status, 'pending');
   assert.equal(body.order.restaurant.name, 'Restaurant a');
   assert.equal(body.order.restaurant.theme, 'berry');
+  assert.equal(body.order.restaurant.logoUrl, `/uploads/${'a'.repeat(32)}.webp`);
   for (const secret of ['Sami', '+216 20 123 456', 'no sugar', rid.a, ids.tea, 'restaurant_id']) {
     assert.equal(text.includes(secret), false, secret);
   }

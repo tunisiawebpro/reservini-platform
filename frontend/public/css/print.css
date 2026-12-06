@@ -25,14 +25,24 @@ body {
   break-inside: avoid;
   page-break-inside: avoid;
 }
-.qrcard img {
+.qrcard > img {
   inline-size: min(100%, 280px);
   block-size: auto;
   aspect-ratio: 1;
 }
 .qrcard .venue {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
   font-size: 1.15rem;
   font-weight: 800;
+}
+.qrcard .venue-logo {
+  inline-size: 42px;
+  block-size: 42px;
+  border-radius: 12px;
+  object-fit: cover;
 }
 .qrcard .cta {
   font-size: 1.35rem;

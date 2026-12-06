@@ -28,7 +28,7 @@ export function buildInvitationEmail({ restaurantName, role, invitationUrl }) {
   const safeName = escapeHtml(name);
   const safeUrl = escapeHtml(invitationUrl);
   const roleLabel = ROLE_LABELS[role] ?? 'membre de l’équipe';
-  const subject = `Invitation à rejoindre ${name} sur Reservini`;
+  const subject = `Invitation à rejoindre ${name}`;
   const text = [
     `Bonjour,`,
     ``,
@@ -39,17 +39,19 @@ export function buildInvitationEmail({ restaurantName, role, invitationUrl }) {
     `Ce lien est personnel, à usage unique et expire dans 72 heures.`,
     `Si vous n’attendiez pas cette invitation, vous pouvez ignorer cet email.`,
     ``,
-    `L’équipe Reservini`,
+    `L’équipe de ${name}`,
+    ``,
+    `Propulsé par Reservini`,
   ].join('\n');
   const html = `<!doctype html>
 <html lang="fr">
   <body style="margin:0;background:#f4f6fb;color:#172033;font-family:Arial,Helvetica,sans-serif">
-    <div style="display:none;max-height:0;overflow:hidden">Votre invitation pour ${safeName} sur Reservini.</div>
+    <div style="display:none;max-height:0;overflow:hidden">Votre invitation pour ${safeName}.</div>
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:32px 12px">
       <tr><td align="center">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#fff;border:1px solid #e4e8f0;border-radius:16px">
           <tr><td style="padding:32px">
-            <p style="margin:0 0 8px;color:#526078;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase">Reservini · Espace restaurant</p>
+            <p style="margin:0 0 8px;color:#526078;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase">${safeName} · Espace restaurant</p>
             <h1 style="margin:0 0 16px;font-size:25px;line-height:1.3">Vous êtes invité(e)</h1>
             <p style="margin:0 0 24px;color:#46536a;line-height:1.6">L’administrateur de <strong>${safeName}</strong> vous invite à rejoindre l’équipe comme ${escapeHtml(roleLabel)}. Créez votre compte pour accéder immédiatement à votre espace.</p>
             <p style="margin:0 0 24px">
@@ -59,6 +61,7 @@ export function buildInvitationEmail({ restaurantName, role, invitationUrl }) {
             <p style="margin:20px 0 0;color:#526078;font-size:12px;line-height:1.6">Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :<br><a href="${safeUrl}" style="color:#2563eb;overflow-wrap:anywhere">${safeUrl}</a></p>
             <hr style="margin:28px 0;border:0;border-top:1px solid #e4e8f0">
             <p style="margin:0;color:#718096;font-size:12px;line-height:1.6">Si vous n’attendiez pas cette invitation, vous pouvez ignorer cet email.</p>
+            <p style="margin:20px 0 0;color:#9aa3b2;font-size:11px;text-align:center">Propulsé par Reservini</p>
           </td></tr>
         </table>
       </td></tr>

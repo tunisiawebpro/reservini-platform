@@ -114,7 +114,8 @@ after(async () => {
 test('a new restaurant starts with the default settings', async () => {
   const res = await api('GET', `/restaurants/${slug.a}/settings`, cookie.ownerA);
   assert.equal(res.status, 200);
-  const { settings } = await res.json();
+  const { restaurant, settings } = await res.json();
+  assert.equal(restaurant.name, 'Restaurant a');
   assert.equal(settings.currency, 'TND');
   assert.equal(settings.timezone, 'Africa/Tunis');
   assert.equal(settings.locale, 'fr');

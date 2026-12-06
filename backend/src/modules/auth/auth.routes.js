@@ -19,6 +19,8 @@ const publicUser = (u) => ({
   isPlatformAdmin: u.is_platform_admin,
 });
 
+const REMEMBERED_SESSION_TTL_HOURS = 30 * 24;
+
 export function authRouter() {
   const router = Router();
 
@@ -36,6 +38,10 @@ export function authRouter() {
     loginLimiter,
     asyncHandler(async (req, res) => {
       const { email, password } = req.body ?? {};
+      const rememberMe = req.body?.rememberMe;
+      if (rememberMe !== undefined && typeof rememberMe !== 'boolean') {
+        throw new AppError(400, 'validation_error', 'rememberMe must be a boolean');
+      }
       if (
         typeof email !== 'string' ||
         typeof password !== 'string' ||
@@ -58,13 +64,14 @@ export function authRouter() {
         throw new AppError(401, 'invalid_credentials', 'Invalid email or password');
       }
 
-      const token = await createSession(user.id, req.headers['user-agent']);
+      const ttlHours = rememberMe === true ? REMEMBERED_SESSION_TTL_HOURS : env.sessionTtlHours;
+      const token = await createSession(user.id, req.headers['user-agent'], ttlHours);
       res.cookie(COOKIE_NAME, token, {
         httpOnly: true,
         sameSite: 'lax',
         secure: env.nodeEnv === 'production',
         path: '/',
-        maxAge: env.sessionTtlHours * 3600 * 1000,
+        maxAge: ttlHours * 3600 * 1000,
       });
       res.json({ user: publicUser(user) });
     })

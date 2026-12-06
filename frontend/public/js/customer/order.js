@@ -1,4 +1,5 @@
 // Customer order page — checkout and place order.
+import { applyRestaurantBranding } from "../core/restaurantBranding.js";
 import { showToast, escapeHtml } from "../core/ui.js";
 import { formatMoney, lineTotal } from "../core/money.js";
 
@@ -7,6 +8,7 @@ const customerNameInput = document.getElementById("customerName");
 const customerPhoneInput = document.getElementById("customerPhone");
 const notesInput = document.getElementById("notes");
 const checkoutForm = document.getElementById("checkoutForm");
+
 const placeOrderBtn = document.getElementById("placeOrderBtn");
 const placeOrderLabel = document.getElementById("placeOrderLabel");
 const errorEl = document.getElementById("error");
@@ -18,6 +20,7 @@ const backToMenu = document.getElementById("backToMenu");
 
 const slug = sessionStorage.getItem("restaurantSlug") || "";
 const restaurantName = sessionStorage.getItem("restaurantName") || slug;
+const restaurantLogoUrl = sessionStorage.getItem("restaurantLogoUrl") || "";
 const savedTable = sessionStorage.getItem("tableToken") || "";
 let tableVerified = false;
 const cart = (() => {
@@ -45,6 +48,7 @@ backToMenu.href = menuUrl;
 const checkoutBrand = document.querySelector(".checkout-brand");
 if (checkoutBrand) checkoutBrand.href = menuUrl;
 restaurantNameEl.textContent = `Commande chez ${restaurantName}`;
+applyRestaurantBranding({ name: restaurantName, logoUrl: restaurantLogoUrl });
 document.title = `Votre commande — ${restaurantName}`;
 placeOrderBtn.disabled = true;
 

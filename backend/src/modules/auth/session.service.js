@@ -4,12 +4,12 @@ import { env } from '../../config/env.js';
 
 const sha256 = (value) => crypto.createHash('sha256').update(value).digest('hex');
 
-export async function createSession(userId, userAgent) {
+export async function createSession(userId, userAgent, ttlHours = env.sessionTtlHours) {
   const token = crypto.randomBytes(32).toString('base64url');
   await pool.query(
     `insert into sessions (token_hash, user_id, user_agent, expires_at)
      values ($1, $2, $3, now() + $4::int * interval '1 hour')`,
-    [sha256(token), userId, (userAgent ?? '').slice(0, 255), env.sessionTtlHours]
+    [sha256(token), userId, (userAgent ?? '').slice(0, 255), ttlHours]
   );
   return token;
 }

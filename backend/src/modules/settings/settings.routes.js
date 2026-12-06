@@ -18,7 +18,10 @@ export function settingsRouter() {
     requireAuth,
     requireRole('owner', 'manager', 'staff', 'kitchen'),
     handler(async (req, res) => {
-      res.json({ settings: await readSettings(req.tenant.id) });
+      res.json({
+        restaurant: { name: req.tenant.name },
+        settings: await readSettings(req.tenant.id),
+      });
     })
   );
 

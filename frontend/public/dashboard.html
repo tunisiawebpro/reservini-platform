@@ -5,18 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Gérez vos restaurants, commandes, menus et cartes QR/NFC depuis Reservini."
+      content="Gérez vos restaurants, commandes, menus et cartes QR/NFC depuis votre espace professionnel."
     />
-    <title>Tableau de bord — Reservini</title>
+    <title>Tableau de bord professionnel</title>
     <link rel="stylesheet" href="/css/style.css" />
     <link rel="stylesheet" href="/css/dashboard.css" />
     <link rel="stylesheet" href="/css/restaurant-theme.css" />
   </head>
   <body class="dashboard-page">
     <header class="dashboard-header">
-      <a href="/" class="dashboard-brand">
+      <a
+        href="/dashboard.html"
+        class="dashboard-brand"
+        data-account-brand
+        data-restaurant-brand
+      >
         <span class="dashboard-brand-mark" aria-hidden="true">R</span>
-        <span>Reservini</span>
+        <span>Mes établissements</span>
       </a>
       <nav aria-label="Navigation principale">
         <a href="#" id="logoutBtn" class="dashboard-signout">Se déconnecter</a>

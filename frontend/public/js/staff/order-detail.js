@@ -7,6 +7,7 @@ import {
   showToast,
 } from "/js/core/ui.js";
 import { applyRestaurantTheme } from "/js/core/restaurantTheme.js";
+import { applyRestaurantBranding } from "/js/core/restaurantBranding.js";
 
 const params = new URLSearchParams(location.search);
 const slug = params.get("slug") || "";
@@ -296,6 +297,7 @@ document
   });
 
 async function start() {
+  applyRestaurantBranding(null);
   try {
     const { restaurants } = await api.get("/restaurants");
     const restaurant = restaurants.find((entry) => entry.slug === slug);
@@ -306,6 +308,7 @@ async function start() {
       return;
     }
     applyRestaurantTheme(restaurant.theme);
+    applyRestaurantBranding(restaurant);
     await loadOrder();
   } catch (err) {
     error.textContent = err.message || "Failed to load order.";

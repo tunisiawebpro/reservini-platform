@@ -1,6 +1,12 @@
 import { api } from "../core/api.js";
 import { myRestaurants, logout } from "../core/auth.js";
 import { applyRestaurantTheme } from "../core/restaurantTheme.js";
+import {
+  applyRestaurantBranding,
+  renderPlatformCredit,
+} from "../core/restaurantBranding.js";
+
+renderPlatformCredit();
 
 document
   .getElementById("logoutBtn")
@@ -42,6 +48,9 @@ container.innerHTML = restaurantCards.join("");
 try {
   const data = await myRestaurants();
   const restaurants = data.restaurants || [];
+  if (restaurants.length === 1) {
+    applyRestaurantBranding(restaurants[0], "[data-account-brand]");
+  }
   restaurantCount.textContent = `${restaurants.length} ${restaurants.length === 1 ? "restaurant" : "restaurants"}`;
 
   if (!restaurants.length && !restaurantCards.length) {

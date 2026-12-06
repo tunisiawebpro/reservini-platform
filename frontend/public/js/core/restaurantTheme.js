@@ -1,4 +1,8 @@
 import { api } from "./api.js";
+import {
+  applyRestaurantBranding,
+  renderPlatformCredit,
+} from "./restaurantBranding.js";
 
 const preset = (
   label,
@@ -105,12 +109,17 @@ export function applyRestaurantTheme(theme, target = document.documentElement) {
 }
 
 export async function loadRestaurantTheme(slug) {
+  renderPlatformCredit();
   if (!slug) throw new Error("A restaurant is required to load its theme.");
-  const { settings } = await api.get(
+  const { restaurant, settings } = await api.get(
     `/restaurants/${encodeURIComponent(slug)}/settings`,
   );
   if (!settings || typeof settings.theme !== "string") {
     throw new Error("The restaurant theme could not be loaded.");
   }
+  applyRestaurantBranding({
+    name: restaurant?.name,
+    logoUrl: settings.logoUrl,
+  });
   return applyRestaurantTheme(settings.theme);
 }

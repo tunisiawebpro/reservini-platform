@@ -4,6 +4,10 @@ import { enableRipples } from "../core/motion.js";
 import { escapeHtml } from "../core/ui.js";
 import { formatMoney, toMillimes } from "../core/money.js";
 import { applyRestaurantTheme } from "../core/restaurantTheme.js";
+import {
+  applyRestaurantBranding,
+  renderPlatformCredit,
+} from "../core/restaurantBranding.js";
 
 const token = new URLSearchParams(location.search).get("token") || "";
 const FLOW = ["pending", "accepted", "preparing", "ready", "completed"];
@@ -19,6 +23,7 @@ const BADGE = {
 };
 const track = document.getElementById("track");
 const liveStatus = document.getElementById("liveStatus");
+renderPlatformCredit();
 let order = null;
 let timer = null;
 let lastRendered = "";
@@ -190,6 +195,7 @@ function render() {
   const signature = `${order.status}:${theme}:${pushState}`;
   if (signature === lastRendered) return;
   lastRendered = signature;
+  applyRestaurantBranding(order.restaurant);
 
   const status = order.status;
   document.querySelector(".tracking-brand").href =
@@ -333,6 +339,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 initLocale("fr");
+renderPlatformCredit();
 enableRipples();
 if (token) refresh();
 else renderUnavailable();

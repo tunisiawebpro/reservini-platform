@@ -4,10 +4,12 @@ import { enableRipples, toast, confirmDialog } from "/js/core/motion.js";
 import { escapeHtml } from "/js/core/ui.js";
 import { bulkLabels, isLocalLink } from "/js/admin/tableLinks.js";
 import { applyRestaurantTheme } from "/js/core/restaurantTheme.js";
+import { applyRestaurantBranding } from "/js/core/restaurantBranding.js";
 
 const slug = new URLSearchParams(location.search).get("slug") || "";
 const base = `/restaurants/${encodeURIComponent(slug)}`;
 const $ = (id) => document.getElementById(id);
+applyRestaurantBranding(null);
 let tables = [];
 
 const qrUrl = (t, extra = "") =>
@@ -183,7 +185,7 @@ $("addMany").addEventListener("click", () =>
       return;
     }
     applyRestaurantTheme(mine.theme);
-    $("venue").textContent = mine.name;
+    applyRestaurantBranding(mine);
     if (!["owner", "manager"].includes(mine.role)) {
       $("tables").innerHTML = "";
       $("notice").hidden = false;

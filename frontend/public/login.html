@@ -6,8 +6,9 @@
     <title>Espace professionnel — Connexion</title>
     <link rel="stylesheet" href="/css/ds.css" />
     <link rel="stylesheet" href="/css/home.css" />
+    <link rel="stylesheet" href="/css/restaurant-theme.css" />
   </head>
-  <body>
+  <body class="auth-page">
     <div class="login-wrap">
       <form class="card login-card" id="loginForm">
         <a href="/" class="muted" style="text-decoration: none">← Accueil</a>
@@ -39,6 +40,10 @@
             autocomplete="current-password"
           />
         </div>
+        <label class="remember-session">
+          <input type="checkbox" id="rememberMe" name="rememberMe" />
+          <span>Rester connecté 30 jours (appareil personnel)</span>
+        </label>
         <p
           id="error"
           role="alert"

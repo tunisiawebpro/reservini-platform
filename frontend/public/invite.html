@@ -4,14 +4,17 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="referrer" content="no-referrer" />
-    <title>Invitation au restaurant — Reservini</title>
+    <title>Invitation au restaurant</title>
     <link rel="stylesheet" href="/css/ds.css" />
     <link rel="stylesheet" href="/css/home.css" />
+    <link rel="stylesheet" href="/css/restaurant-theme.css" />
   </head>
-  <body>
+  <body class="auth-page">
     <main class="login-wrap">
       <section class="card login-card">
-        <a class="muted" href="/login.html">← Connexion à Reservini</a>
+        <a class="muted" href="/login.html"
+          >← Connexion à l’espace professionnel</a
+        >
         <div>
           <p class="muted">Équipe du restaurant</p>
           <h1>Vous êtes invité(e)</h1>
@@ -64,6 +67,10 @@
             />
             <small class="muted">8 caractères minimum.</small>
           </div>
+          <label class="remember-session">
+            <input type="checkbox" name="rememberMe" />
+            <span>Rester connecté 30 jours (appareil personnel)</span>
+          </label>
           <button class="btn" id="registerBtn" type="submit">
             Créer mon compte et rejoindre
           </button>
@@ -94,6 +101,10 @@
               required
             />
           </div>
+          <label class="remember-session">
+            <input type="checkbox" name="rememberMe" />
+            <span>Rester connecté 30 jours (appareil personnel)</span>
+          </label>
           <button class="btn" id="acceptBtn" type="submit">
             Se connecter et accepter l’invitation
           </button>
