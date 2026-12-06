@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 function setupCheckout() {
   document.body.innerHTML = `
     <a id="backToMenu"></a>
+    <a class="checkout-brand"></a>
     <p id="restaurantName"></p>
     <form id="checkoutForm" novalidate>
     <p id="tableContext" role="status"></p>
@@ -74,7 +75,10 @@ describe("customer checkout", () => {
       expect(document.getElementById("placeOrderBtn").disabled).toBe(false),
     );
     expect(document.getElementById("backToMenu").href).toBe(
-      "http://localhost:3000/customer/menu.html?slug=demo-cafe-a",
+      "http://localhost:3000/r/demo-cafe-a?table=demo-table-token-0123456789abcdef0123456789",
+    );
+    expect(document.querySelector(".checkout-brand").href).toBe(
+      document.getElementById("backToMenu").href,
     );
     expect(document.getElementById("restaurantName").textContent).toBe(
       "Commande chez Café Démo",

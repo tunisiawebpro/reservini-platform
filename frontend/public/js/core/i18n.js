@@ -94,6 +94,21 @@ const DICT = {
     "track.cancelled": "Cette commande a été annulée.",
     "track.notFound": "Ce lien de suivi est invalide ou a expiré.",
     "track.loading": "Chargement de votre commande…",
+    "track.pushTitle": "Restez informé",
+    "track.pushDescription":
+      "Recevez une notification quand le restaurant fait avancer votre commande, même si vous quittez cette page.",
+    "track.pushEnable": "Activer les notifications",
+    "track.pushEnabled": "Les notifications sont activées sur cet appareil.",
+    "track.pushDenied":
+      "Les notifications sont bloquées dans les réglages de votre navigateur.",
+    "track.pushUnavailable":
+      "Les notifications en arrière-plan ne sont pas disponibles. Le suivi reste actualisé sur cette page.",
+    "track.pushUnsupported":
+      "Ce navigateur ne prend pas en charge les notifications en arrière-plan.",
+    "track.pushInstall":
+      "Sur iPhone ou iPad, ajoutez d’abord Reservini à l’écran d’accueil, puis activez les notifications.",
+    "track.pushWorking": "Activation des notifications…",
+    "track.pushError": "Activation impossible. Réessayez.",
   },
   ar: {
     "common.skip": "انتقل إلى القائمة",
@@ -186,6 +201,19 @@ const DICT = {
     "track.cancelled": "تم إلغاء هذا الطلب.",
     "track.notFound": "رابط التتبع غير صالح أو انتهت صلاحيته.",
     "track.loading": "جاري تحميل طلبك…",
+    "track.pushTitle": "ابقَ على اطلاع",
+    "track.pushDescription":
+      "استقبل إشعاراً عند تحديث المطعم لحالة طلبك، حتى بعد مغادرة هذه الصفحة.",
+    "track.pushEnable": "تفعيل الإشعارات",
+    "track.pushEnabled": "تم تفعيل الإشعارات على هذا الجهاز.",
+    "track.pushDenied": "الإشعارات محظورة في إعدادات المتصفح.",
+    "track.pushUnavailable":
+      "الإشعارات في الخلفية غير متاحة حالياً. ستبقى حالة الطلب محدثة في هذه الصفحة.",
+    "track.pushUnsupported": "هذا المتصفح لا يدعم الإشعارات في الخلفية.",
+    "track.pushInstall":
+      "على iPhone أو iPad، أضف Reservini أولاً إلى الشاشة الرئيسية ثم فعّل الإشعارات.",
+    "track.pushWorking": "جارٍ تفعيل الإشعارات…",
+    "track.pushError": "تعذّر تفعيل الإشعارات. حاول مجدداً.",
   },
   en: {
     "common.skip": "Skip to menu",
@@ -278,6 +306,20 @@ const DICT = {
     "track.cancelled": "This order has been cancelled.",
     "track.notFound": "This tracking link is invalid or has expired.",
     "track.loading": "Loading your order…",
+    "track.pushTitle": "Stay up to date",
+    "track.pushDescription":
+      "Get notified when the restaurant updates your order, even after you leave this page.",
+    "track.pushEnable": "Enable notifications",
+    "track.pushEnabled": "Notifications are enabled on this device.",
+    "track.pushDenied": "Notifications are blocked in your browser settings.",
+    "track.pushUnavailable":
+      "Background notifications are unavailable. Your order status will still update on this page.",
+    "track.pushUnsupported":
+      "This browser does not support background notifications.",
+    "track.pushInstall":
+      "On iPhone or iPad, first add Reservini to your Home Screen, then enable notifications.",
+    "track.pushWorking": "Enabling notifications…",
+    "track.pushError": "Could not enable notifications. Try again.",
   },
 };
 export const LOCALES = Object.freeze(Object.keys(DICT));

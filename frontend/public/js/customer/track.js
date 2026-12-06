@@ -22,9 +22,148 @@ const liveStatus = document.getElementById("liveStatus");
 let order = null;
 let timer = null;
 let lastRendered = "";
+let pushState = "checking";
+let vapidPublicKey = "";
+let pushInitialized = false;
+let pushBusy = false;
 
 const money = (value) =>
   formatMoney(toMillimes(value), order.currency, getLocale());
+
+function pushPanel() {
+  if (FINAL.has(order.status) || pushState === "checking") return "";
+  const message = {
+    active: t("track.pushEnabled"),
+    denied: t("track.pushDenied"),
+    disabled: t("track.pushUnavailable"),
+    unavailable: t("track.pushUnavailable"),
+    unsupported: t("track.pushUnsupported"),
+    install_required: t("track.pushInstall"),
+    error: t("track.pushError"),
+    ready: t("track.pushDescription"),
+    subscribing: t("track.pushWorking"),
+  }[pushState];
+  const canEnable = ["ready", "subscribing", "error"].includes(pushState);
+  return `<section class="tracking-notifications" aria-labelledby="notificationsTitle">
+    <div>
+      <h2 id="notificationsTitle">${escapeHtml(t("track.pushTitle"))}</h2>
+      <p>${escapeHtml(message || t("track.pushUnavailable"))}</p>
+    </div>
+    ${canEnable ? `<button class="tracking-notifications-button" type="button" data-enable-notifications ${pushState === "subscribing" ? "disabled" : ""}>${escapeHtml(pushState === "subscribing" ? t("track.pushWorking") : t("track.pushEnable"))}</button>` : ""}
+  </section>`;
+}
+
+function base64UrlToBytes(value) {
+  const padding = "=".repeat((4 - (value.length % 4)) % 4);
+  const base64 = (value + padding).replace(/-/g, "+").replace(/_/g, "/");
+  return Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
+}
+
+async function savePushSubscription(subscription) {
+  const res = await fetch(
+    `/api/v1/public/orders/${encodeURIComponent(token)}/push-subscriptions`,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ subscription: subscription.toJSON() }),
+    },
+  );
+  if (!res.ok) {
+    throw new Error(
+      `Could not save notification subscription (${res.status}).`,
+    );
+  }
+}
+
+async function initializePush() {
+  if (pushInitialized) return;
+  pushInitialized = true;
+
+  const isAppleMobile =
+    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isStandalone =
+    navigator.standalone ||
+    window.matchMedia?.("(display-mode: standalone)").matches;
+  if (isAppleMobile && !isStandalone) {
+    pushState = "install_required";
+    render();
+    return;
+  }
+  if (
+    !("serviceWorker" in navigator) ||
+    !("PushManager" in window) ||
+    !("Notification" in window)
+  ) {
+    pushState = "unsupported";
+    render();
+    return;
+  }
+
+  try {
+    const res = await fetch("/api/v1/public/push/vapid-public-key", {
+      cache: "no-store",
+    });
+    if (!res.ok)
+      throw new Error(`Push configuration request failed (${res.status}).`);
+    const config = await res.json();
+    if (!config.enabled || !config.publicKey) {
+      pushState = "disabled";
+      render();
+      return;
+    }
+
+    vapidPublicKey = config.publicKey;
+    const registration =
+      await navigator.serviceWorker.register("/service-worker.js");
+    const subscription = await registration.pushManager.getSubscription();
+    if (subscription) {
+      await savePushSubscription(subscription);
+      pushState = "active";
+    } else {
+      pushState = Notification.permission === "denied" ? "denied" : "ready";
+    }
+  } catch (error) {
+    console.error("Could not initialize customer push notifications.", error);
+    pushState = vapidPublicKey ? "error" : "unavailable";
+  }
+  render();
+}
+
+async function enableOrderNotifications() {
+  if (pushBusy || !vapidPublicKey) return;
+  pushBusy = true;
+  pushState = "subscribing";
+  render();
+  try {
+    let permission = Notification.permission;
+    if (permission !== "granted")
+      permission = await Notification.requestPermission();
+    if (permission !== "granted") {
+      pushState = "denied";
+      return;
+    }
+
+    const registration =
+      (await navigator.serviceWorker.getRegistration("/")) ??
+      (await navigator.serviceWorker.register("/service-worker.js"));
+    let subscription = await registration.pushManager.getSubscription();
+    if (!subscription) {
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: base64UrlToBytes(vapidPublicKey),
+      });
+    }
+    await savePushSubscription(subscription);
+    pushState = "active";
+  } catch (error) {
+    console.error("Could not enable customer push notifications.", error);
+    pushState = "error";
+  } finally {
+    pushBusy = false;
+    render();
+  }
+}
 
 function renderUnavailable() {
   document.title = t("track.title");
@@ -48,11 +187,13 @@ function render() {
   liveStatus.textContent = t("track.autoUpdate");
   liveStatus.classList.remove("is-offline");
   const theme = applyRestaurantTheme(order.restaurant.theme);
-  const signature = `${order.status}:${theme}`;
+  const signature = `${order.status}:${theme}:${pushState}`;
   if (signature === lastRendered) return;
   lastRendered = signature;
 
   const status = order.status;
+  document.querySelector(".tracking-brand").href =
+    `/r/${encodeURIComponent(order.restaurant.slug)}`;
   const statusIndex = FLOW.indexOf(status);
   const table = order.tableLabel
     ? t("track.table").replace("{table}", escapeHtml(order.tableLabel))
@@ -132,6 +273,7 @@ function render() {
       </div>
       <span class="tracking-badge badge-${BADGE[status] ?? "info"}">${escapeHtml(t(`status.${status}`))}</span>
     </header>
+    ${pushPanel()}
     ${outcome ? `<p class="tracking-outcome tracking-outcome-${status}" role="status">${escapeHtml(outcome)}</p>` : ""}
     ${steps}
     <section class="tracking-summary" aria-labelledby="summaryTitle">
@@ -145,6 +287,12 @@ function render() {
     </section>
   </article>`;
 }
+
+track.addEventListener("click", (event) => {
+  if (event.target.closest("[data-enable-notifications]")) {
+    void enableOrderNotifications();
+  }
+});
 
 async function refresh() {
   try {
@@ -162,6 +310,7 @@ async function refresh() {
       throw new Error("The tracking response is incomplete.");
     }
     render();
+    if (!FINAL.has(order.status)) void initializePush();
     if (FINAL.has(order.status)) return;
   } catch (error) {
     if (!order && error.status === 404) {

@@ -1,8 +1,10 @@
 import { pool } from '../../db/pool.js';
 import { orderEvents } from '../../events/orderEvents.js';
+import { logger } from '../../config/logger.js';
 import { AppError } from '../../utils/AppError.js';
 import { notFoundError } from '../../utils/http.js';
 import { ACTIONS, ORDER_STATUSES, PAYMENT_METHODS, TERMINAL_STATUSES } from './order-status.js';
+import { orderPushService } from './order-push.service.js';
 
 const badRequest = (code, message, details) => new AppError(400, code, message, details);
 const conflict = (code, message, details) => new AppError(409, code, message, details);
@@ -221,6 +223,9 @@ export async function transitionOrder({ restaurantId, orderId, action, actorUser
       restaurantId,
       order: updatedOrder,
       timestamp: new Date().toISOString(),
+    });
+    void orderPushService.notifyOrderStatus(orderId).catch((error) => {
+      logger.error({ err: error, orderId }, 'Could not queue order status notification');
     });
     return { order: updatedOrder, from: order.status, to: spec.to };
   } catch (err) {

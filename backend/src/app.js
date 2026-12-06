@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { env } from './config/env.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
-import { checkOrigin, loadSession } from './middleware/auth.js';
+import { checkOrigin, loadSession, parseCookies } from './middleware/auth.js';
 import { requestLogger } from './middleware/requestLogger.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { membersRouter } from './modules/members/members.routes.js';
@@ -21,6 +21,71 @@ import { adminRouter } from './modules/admin/admin.routes.js';
 import { reportsRouter } from './modules/reports/reports.routes.js';
 import { uploadDir } from './storage/imageStorage.js';
 import { checkConnection } from './db/pool.js';
+
+const PUBLIC_VENUE_COOKIE = 'reservini_public_venue';
+const RESTAURANT_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const CLIENT_FLOW_PATHS = new Set(['/customer/order.html']);
+const AUTH_ENTRY_PATHS = new Set(['/login.html', '/invite.html']);
+
+function publicVenueSlug(req) {
+  const slug = parseCookies(req.headers.cookie)[PUBLIC_VENUE_COOKIE];
+  return slug && slug.length <= 80 && RESTAURANT_SLUG_RE.test(slug) ? slug : null;
+}
+
+function setPublicVenueCookie(res, slug) {
+  const secure = env.nodeEnv === 'production' ? '; Secure' : '';
+  res.append(
+    'Set-Cookie',
+    `${PUBLIC_VENUE_COOKIE}=${slug}; Path=/; Max-Age=21600; SameSite=Lax; HttpOnly${secure}`
+  );
+}
+
+function clearPublicVenueCookie(res) {
+  const secure = env.nodeEnv === 'production' ? '; Secure' : '';
+  res.append(
+    'Set-Cookie',
+    `${PUBLIC_VENUE_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax; HttpOnly${secure}`
+  );
+}
+
+function restrictAnonymousPages(req, res, next) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+
+  const page = req.path;
+  const isDocument = page === '/' || page === '/index.html' || page.endsWith('.html');
+  if (!isDocument) return next();
+
+  const venueSlug = publicVenueSlug(req);
+  if (page === '/' || page === '/index.html') {
+    if (!venueSlug) return next();
+    return loadSession(req, res, (err) => {
+      if (err) return next(err);
+      if (req.user) {
+        clearPublicVenueCookie(res);
+        return next();
+      }
+      return res.redirect(302, `/r/${encodeURIComponent(venueSlug)}`);
+    });
+  }
+
+  if (
+    AUTH_ENTRY_PATHS.has(page) ||
+    page === '/customer/track.html' ||
+    (CLIENT_FLOW_PATHS.has(page) && venueSlug)
+  ) {
+    return next();
+  }
+
+  return loadSession(req, res, (err) => {
+    if (err) return next(err);
+    if (req.user) {
+      clearPublicVenueCookie(res);
+      return next();
+    }
+    if (venueSlug) return res.redirect(302, `/r/${encodeURIComponent(venueSlug)}`);
+    return res.redirect(302, '/login.html');
+  });
+}
 
 export function createApp(options = {}) {
   const app = express();
@@ -66,8 +131,24 @@ export function createApp(options = {}) {
   // (no redirect, no landing page): the venue comes from the path and the table from the query.
   app.get('/r/:slug', (req, res) => {
     res.set('Cache-Control', 'no-store');
+    if (RESTAURANT_SLUG_RE.test(req.params.slug)) {
+      setPublicVenueCookie(res, req.params.slug);
+    }
     res.sendFile(path.join(frontendDir, 'customer', 'menu.html'));
   });
+  app.get('/customer/menu.html', (req, res) => {
+    const requestedSlug =
+      typeof req.query.slug === 'string' && RESTAURANT_SLUG_RE.test(req.query.slug)
+        ? req.query.slug
+        : publicVenueSlug(req);
+    if (!requestedSlug) return res.redirect(302, '/');
+    const table =
+      typeof req.query.table === 'string' && req.query.table.length <= 100
+        ? `?table=${encodeURIComponent(req.query.table)}`
+        : '';
+    return res.redirect(302, `/r/${encodeURIComponent(requestedSlug)}${table}`);
+  });
+  app.use(restrictAnonymousPages);
   // Product photos: random file names, served as static files that can never be executed.
   app.use(
     '/uploads',
@@ -119,7 +200,13 @@ export function createApp(options = {}) {
 
   app.use('/api/v1/auth', authRouter());
   app.use('/api/v1/public', publicRouter());
-  app.use('/api/v1/public', publicOrdersRouter({ orderRateLimit: options.orderRateLimit }));
+  app.use(
+    '/api/v1/public',
+    publicOrdersRouter({
+      orderRateLimit: options.orderRateLimit,
+      pushService: options.pushService,
+    })
+  );
   app.use('/api/v1', membersRouter());
   app.use('/api/v1', menuRouter());
   app.use('/api/v1', optionsRouter());

@@ -21,6 +21,12 @@ services:
         fromDatabase:
           name: reservini-platform-db
           property: connectionString
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false
 
 databases:
   - name: reservini-platform-db

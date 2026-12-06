@@ -31,7 +31,8 @@
     "nodemailer": "^10.6.3",
     "pg": "^8.23.1",
     "pino": "^10.4.0",
-    "qrcode-generator": "^2.0.4"
+    "qrcode-generator": "^2.0.4",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

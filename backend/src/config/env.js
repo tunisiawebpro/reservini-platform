@@ -13,9 +13,22 @@ const smtpUser = process.env.SMTP_USER ?? '';
 const smtpPass = (process.env.SMTP_PASS ?? '').replace(/\s/g, '');
 const emailFrom = process.env.EMAIL_FROM || (smtpUser ? `Reservini <${smtpUser}>` : '');
 const smtpPort = Number(process.env.SMTP_PORT ?? 587);
+const vapidPublicKey = process.env.VAPID_PUBLIC_KEY ?? '';
+const vapidPrivateKey = process.env.VAPID_PRIVATE_KEY ?? '';
+const vapidSubject = process.env.VAPID_SUBJECT ?? '';
+const vapidValues = [vapidPublicKey, vapidPrivateKey, vapidSubject];
+const vapidConfigured = vapidValues.every(Boolean);
 
 if (!Number.isSafeInteger(trustProxyHops) || trustProxyHops < 0) {
   throw new Error('TRUST_PROXY_HOPS must be a non-negative integer');
+}
+
+if (vapidValues.some(Boolean) && !vapidConfigured) {
+  throw new Error('VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT must be set together');
+}
+
+if (vapidSubject && !/^(?:mailto:\S+@\S+|https:\/\/\S+)$/i.test(vapidSubject)) {
+  throw new Error('VAPID_SUBJECT must be a mailto: address or an https:// URL');
 }
 
 if (nodeEnv === 'test' && !/_test(\?.*)?$/.test(databaseUrl)) {
@@ -59,6 +72,12 @@ export const env = {
     smtpUser,
     smtpPass,
     from: emailFrom,
+  },
+  webPush: {
+    enabled: vapidConfigured,
+    publicKey: vapidPublicKey,
+    privateKey: vapidPrivateKey,
+    subject: vapidSubject,
   },
   // A comma separated list of browser origins that may call the API. The
   // first entry stays the canonical origin used for CSRF origin checks.

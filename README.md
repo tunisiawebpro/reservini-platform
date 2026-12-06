@@ -148,6 +148,9 @@ Copy `backend/.env.example` to `backend/.env`:
 | `SMTP_USER` | - | Sender Gmail address |
 | `SMTP_PASS` | - | Google App Password; keep secret |
 | `EMAIL_FROM` | `Reservini <SMTP_USER>` | Optional matching sender display name and address |
+| `VAPID_PUBLIC_KEY` | - | Public VAPID key used by browser push notifications |
+| `VAPID_PRIVATE_KEY` | - | Private VAPID key; keep secret and do not rotate without resubscribing devices |
+| `VAPID_SUBJECT` | - | Contact URI, for example `mailto:support@example.com`; set all VAPID values together |
 | `SESSION_TTL_HOURS` | `12` | Session lifetime |
 | `LOGIN_RATE_LIMIT` | `10` | Login attempts per IP per 15 minutes |
 | `ORDER_RATE_LIMIT` | `30` | Public orders per IP per 10 minutes |
@@ -165,6 +168,8 @@ All routes are under `/api/v1`.
 | `GET` | `/public/restaurants/:slug/tables/:tableToken` | Resolve a table token to its label |
 | `POST` | `/public/restaurants/:slug/orders` | Place an order (requires an `Idempotency-Key` header) |
 | `GET` | `/public/orders/:publicToken` | Track an order |
+| `GET` | `/public/push/vapid-public-key` | Check whether customer push notifications are configured |
+| `POST`/`DELETE` | `/public/orders/:publicToken/push-subscriptions` | Subscribe a device to, or remove it from, order status notifications |
 
 ### Authenticated staff and admin
 
@@ -218,6 +223,14 @@ proxy must terminate HTTPS. The image includes both the API and browser
 frontend, runs as a non-root user, exposes a `HEALTHCHECK` against
 `/api/v1/health`, and handles `SIGTERM` by draining in-flight requests before
 closing the database pool. Back up PostgreSQL and the persistent uploads volume.
+
+To enable order-status notifications, generate a VAPID key pair with
+`cd backend && npx web-push generate-vapid-keys`, then configure
+`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` in the deployment
+environment. Customers opt in from the order tracking page; push notifications
+require HTTPS and browser permission. On iPhone and iPad, the site must first be
+added to the Home Screen. Without VAPID configuration, live tracking continues
+to work while the page is open.
 
 ### Render
 

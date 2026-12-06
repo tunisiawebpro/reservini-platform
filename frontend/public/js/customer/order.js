@@ -35,11 +35,15 @@ const cart = (() => {
 })();
 
 if (!slug || !cart.length) {
-  window.location.href =
-    "/customer/menu.html?slug=" + encodeURIComponent(slug || "");
+  window.location.href = slug ? `/r/${encodeURIComponent(slug)}` : "/";
 }
 
-backToMenu.href = `/customer/menu.html?slug=${encodeURIComponent(slug)}`;
+const menuUrl = `/r/${encodeURIComponent(slug)}${
+  savedTable ? `?table=${encodeURIComponent(savedTable)}` : ""
+}`;
+backToMenu.href = menuUrl;
+const checkoutBrand = document.querySelector(".checkout-brand");
+if (checkoutBrand) checkoutBrand.href = menuUrl;
 restaurantNameEl.textContent = `Commande chez ${restaurantName}`;
 document.title = `Votre commande — ${restaurantName}`;
 placeOrderBtn.disabled = true;

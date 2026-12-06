@@ -46,7 +46,7 @@ describe("customer order tracking", () => {
   it("shows a clear progress timeline, summary and tenant theme", async () => {
     vi.useFakeTimers();
     document.body.innerHTML = `
-      <header><p id="liveStatus"></p></header>
+      <header><a class="tracking-brand"></a><p id="liveStatus"></p></header>
       <main id="track"></main>
     `;
     history.replaceState(
@@ -87,7 +87,7 @@ describe("customer order tracking", () => {
   it("stops showing progress and explains a rejected order", async () => {
     vi.useFakeTimers();
     document.body.innerHTML = `
-      <header><p id="liveStatus"></p></header>
+      <header><a class="tracking-brand"></a><p id="liveStatus"></p></header>
       <main id="track"></main>
     `;
     history.replaceState(
@@ -124,7 +124,7 @@ describe("customer order tracking", () => {
       value: false,
     });
     document.body.innerHTML = `
-      <header><p id="liveStatus"></p></header>
+      <header><a class="tracking-brand"></a><p id="liveStatus"></p></header>
       <main id="track"></main>
     `;
     history.replaceState(
@@ -171,7 +171,7 @@ describe("customer order tracking", () => {
       value: false,
     });
     document.body.innerHTML = `
-      <header><p id="liveStatus"></p></header>
+      <header><a class="tracking-brand"></a><p id="liveStatus"></p></header>
       <main id="track"></main>
     `;
     history.replaceState(
@@ -215,5 +215,89 @@ describe("customer order tracking", () => {
     expect(
       document.getElementById("liveStatus").classList.contains("is-offline"),
     ).toBe(false);
+  });
+
+  it("subscribes to push only after the customer opts in", async () => {
+    vi.useFakeTimers();
+    const requestPermission = vi.fn().mockResolvedValue("granted");
+    const subscription = {
+      toJSON: () => ({
+        endpoint: "https://fcm.googleapis.com/fcm/send/subscription-token",
+        keys: { p256dh: "public-key", auth: "auth-key" },
+      }),
+    };
+    const pushManager = {
+      getSubscription: vi.fn().mockResolvedValue(null),
+      subscribe: vi.fn().mockResolvedValue(subscription),
+    };
+    const registration = { pushManager };
+    vi.stubGlobal("Notification", {
+      permission: "default",
+      requestPermission,
+    });
+    vi.stubGlobal("PushManager", function PushManager() {});
+    vi.stubGlobal("navigator", {
+      ...navigator,
+      serviceWorker: {
+        register: vi.fn().mockResolvedValue(registration),
+        getRegistration: vi.fn().mockResolvedValue(registration),
+      },
+    });
+    const publicKey = btoa(String.fromCharCode(...new Uint8Array(65)));
+    const fetch = vi.fn((url, options = {}) => {
+      if (String(url).includes("vapid-public-key")) {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({ enabled: true, publicKey }),
+        });
+      }
+      if (options.method === "POST") {
+        return Promise.resolve({
+          ok: true,
+          json: async () => ({ subscribed: true }),
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({ order: trackedOrder }),
+      });
+    });
+    vi.stubGlobal("fetch", fetch);
+    document.body.innerHTML = `
+      <header><a class="tracking-brand"></a><p id="liveStatus"></p></header>
+      <main id="track"></main>
+    `;
+    history.replaceState(
+      null,
+      "",
+      "/customer/track.html?token=public-order-token",
+    );
+
+    await import("../public/js/customer/track.js");
+    await vi.waitFor(() =>
+      expect(
+        document.querySelector("[data-enable-notifications]"),
+      ).not.toBeNull(),
+    );
+    expect(requestPermission).not.toHaveBeenCalled();
+
+    document.querySelector("[data-enable-notifications]").click();
+    await vi.waitFor(() =>
+      expect(document.getElementById("track").textContent).toContain(
+        "activées sur cet appareil",
+      ),
+    );
+
+    expect(requestPermission).toHaveBeenCalledOnce();
+    expect(pushManager.subscribe).toHaveBeenCalledWith(
+      expect.objectContaining({ userVisibleOnly: true }),
+    );
+    const saveRequest = fetch.mock.calls.find(
+      ([, options]) => options?.method === "POST",
+    );
+    expect(saveRequest[0]).toContain("public-order-token/push-subscriptions");
+    expect(JSON.parse(saveRequest[1].body).subscription.endpoint).toContain(
+      "fcm.googleapis.com",
+    );
   });
 });

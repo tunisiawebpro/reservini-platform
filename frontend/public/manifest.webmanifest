@@ -1,0 +1,9 @@
+{
+  "name": "Reservini — Commandes",
+  "short_name": "Reservini",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#faf7f3",
+  "theme_color": "#faf7f3"
+}

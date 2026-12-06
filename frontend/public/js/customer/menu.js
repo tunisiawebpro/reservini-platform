@@ -463,7 +463,7 @@ function showProblem(kind) {
     `<div class="empty-state"><span class="empty-state-icon" aria-hidden="true">😕</span>
     <h3>${escapeHtml(t(missing ? "menu.missingTitle" : "menu.loadError"))}</h3>
     <p>${escapeHtml(t(missing ? "menu.missingDescription" : "menu.loadError"))}</p>
-    ${missing ? `<a class="btn btn-soft" href="/">${escapeHtml(t("menu.home"))}</a>` : `<button class="btn btn-soft" id="retryMenu" type="button">${escapeHtml(t("menu.retry"))}</button>`}</div>`;
+    <button class="btn btn-soft" id="retryMenu" type="button">${escapeHtml(t("menu.retry"))}</button></div>`;
   $("menu").setAttribute("aria-busy", "false");
   $("menuCount").textContent = "";
   $("categoryNav").hidden = true;
